@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>立体てん開ラボ</title>
+<meta name="claude:search" content="小学5年算数「角柱と円柱」の3D学習アプリ。身のまわりの立体を見つけ、底面・側面・頂点・辺を数え、角柱や円柱をてん開図に開いたり組み立てたりして、クイズに答える。黄色い机の上に青と赤の紙の立体が並ぶ。">
+<style>
+:root{color-scheme:light;--ink:#17233f;--sub:#4c5876;--line:#d5dbe8;--side:#2f7df6;--base:#f2503f;--ok:#0c8f62;--sun:#ffce3a;--soft:#f2f5fb}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--sun);color:var(--ink);font:17px/1.6 "UD デジタル 教科書体 NP-R","UD Digi Kyokasho NP-R","Hiragino Maru Gothic ProN","BIZ UDPGothic","Noto Sans JP","Noto Sans CJK JP",sans-serif;overflow:hidden}
+b,strong,h1,h2,button,th{font-family:"UD デジタル 教科書体 NP-B","UD Digi Kyokasho NP-B","Hiragino Maru Gothic ProN","BIZ UDPGothic","Noto Sans JP","Noto Sans CJK JP",sans-serif;font-weight:700}
+button{font-size:16px;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #d6006c;outline-offset:2px}
+rt{font-size:.52em;font-weight:400}
+header{display:flex;align-items:center;gap:20px;background:var(--ink);color:#fff;padding:8px max(16px,env(safe-area-inset-left))}
+h1{font-size:23px;line-height:1.2;margin:0;white-space:nowrap}
+nav{display:flex;gap:4px;flex:1}
+nav button{min-height:46px;padding:0 18px;border-radius:10px;color:#dfe6f7}
+nav button:hover{background:#2a3a62}
+nav button[aria-current=page]{background:var(--sun);color:var(--ink)}
+#full{min-height:44px;padding:0 14px;border:2px solid #5a6a94;border-radius:10px;font-size:14px;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) 372px}
+#stage{position:relative;overflow:hidden;background:var(--sun)}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#gl:active{cursor:grabbing}
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lab span{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;line-height:1.25;padding:3px 9px;border-radius:8px;background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 4px #17233f40}
+#lab .num{background:var(--ink);color:#fff;border-radius:99px;min-width:28px;text-align:center;padding:4px 7px}
+#lab .got{background:var(--ink);color:#fff}
+#lab .pt{background:none;box-shadow:none;font-size:21px;padding:0}
+#lab .same{background:#fff;color:#8a3ffc}
+#pick{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;justify-content:center;pointer-events:none}
+#pick button{pointer-events:auto;background:#fff;border-radius:14px;padding:4px 6px 6px;width:98px;font-size:14px;line-height:1.2;box-shadow:0 3px 0 #c98f00;border:3px solid #fff}
+#pick button[aria-pressed=true]{border-color:var(--ink);background:#fff}
+#pick canvas{display:block;width:62px;height:62px;margin:auto}
+#view{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+#view button{background:#fff;min-height:44px;padding:0 14px;border-radius:12px;font-size:14px;box-shadow:0 3px 0 #c98f00}
+#tip{position:absolute;left:12px;top:12px;max-width:calc(100% - 250px);background:var(--ink);color:#fff;border-radius:12px;padding:9px 14px;font-size:15px;line-height:1.45;pointer-events:none}
+#tip:empty{display:none}
+#panel{background:#fff;overflow-y:auto;padding:20px 22px 28px;overscroll-behavior:contain}
+h2{font-size:24px;line-height:1.3;margin:0 0 6px}
+h3{font-size:17px;margin:22px 0 8px}
+p{margin:0 0 10px}
+.ref{color:var(--sub);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:48px;padding:6px 16px;border-radius:12px;background:var(--soft);border:2px solid var(--line);line-height:1.3}
+.btn:hover{border-color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+.go{background:var(--ink);color:#fff;border-color:var(--ink);width:100%;font-size:18px;min-height:54px}
+.go:hover{background:#26365f}
+.opts{margin-bottom:12px;display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.opts .btn{display:flex;align-items:center;gap:6px;text-align:left;padding:4px 10px;min-height:56px}
+.opts canvas{width:44px;height:44px;flex:none}
+.opts .good{background:#d9f5e9;border-color:var(--ok);opacity:1}
+.opts .bad{background:#ffe3df;border-color:var(--base);opacity:1}
+.say{background:var(--soft);border-radius:12px;padding:12px 14px;margin:12px 0}
+.say.good{background:#d9f5e9}.say.bad{background:#ffe9e5}
+.big{font-size:21px;line-height:1.5}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:center}
+th,td{border:1px solid var(--line);padding:7px 2px}
+th{background:var(--soft)}
+td.f{font-weight:700;font-size:17px;color:var(--ok)}
+.sw{display:inline-block;width:.85em;height:.85em;border-radius:3px;margin-right:4px;vertical-align:-1px}
+label.sl{display:grid;grid-template-columns:7.2em 1fr 3.6em;align-items:center;gap:8px;min-height:44px;font-size:16px}
+label.sl output{text-align:right;font-weight:700}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--ink);cursor:pointer}
+#fold{height:48px}
+input[type=text]{font:inherit;font-size:20px;width:6em;height:48px;border:2px solid var(--ink);border-radius:10px;padding:0 10px;text-align:right}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--sub)}
+.dex{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.dex button{padding:2px;border-radius:10px;background:var(--soft);border:2px solid var(--line)}
+.dex button[aria-pressed=true]{border-color:var(--ink)}
+.dex .got{background:#d9f5e9;border-color:var(--ok)}
+.dex canvas{width:100%;display:block}
+.dots{display:flex;gap:5px;margin:4px 0 14px}
+.dots i{flex:1;height:9px;border-radius:9px;background:var(--line)}
+.dots .o{background:var(--ok)}.dots .x{background:var(--base)}.dots .n{background:var(--ink)}
+#sheet{display:none}
+#fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+@media(max-width:900px),(max-aspect-ratio:1/1){
+ main{grid-template-columns:none;grid-template-rows:minmax(0,1.12fr) minmax(0,1fr)}
+ header{flex-wrap:wrap;gap:4px 12px;padding-block:6px}h1{font-size:19px;flex:1}nav{order:3;flex-basis:100%}
+ nav button{flex:1;padding:0 4px;min-height:44px;font-size:15px}
+ #panel{padding:14px 16px 24px}#pick button{width:74px;font-size:13px;padding:2px 2px 4px}#pick canvas{width:44px;height:44px}#pick{gap:5px;bottom:8px;left:6px;right:6px}
+ #tip{font-size:13px;padding:7px 10px;max-width:calc(100% - 150px)}#view{flex-direction:column;align-items:end;gap:6px}#lab span{font-size:13px;padding:2px 6px}
+}
+@media(max-height:620px) and (min-width:901px){#pick canvas{width:42px;height:42px}#panel{padding-block:12px}}
+@media print{
+ body{display:block;overflow:visible;background:#fff;height:auto}html{height:auto}header,main{display:none}#sheet{display:block}#sheet svg{display:block}#sheet p{font-size:10pt;margin:0}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>立体てん開ラボ</h1>
+ <nav aria-label="学習メニュー">
+  <button data-tab="find">見つける</button><button data-tab="look">調べる</button><button data-tab="open">ひらく</button><button data-tab="quiz">チャレンジ</button>
+ </nav>
+ <button id="full">全画面</button>
+</header>
+<main>
+ <section id="stage" aria-label="3Dの画面">
+  <canvas id="gl" tabindex="0" aria-label="立体の3D表示。ドラッグまたは矢印キーで回せます"></canvas>
+  <div id="lab" aria-hidden="true"></div>
+  <div id="tip" role="status"></div>
+  <div id="view"><button id="vTop">真上から</button><button id="vHome">もとの向き</button></div>
+  <div id="pick"></div>
+ </section>
+ <section id="panel" aria-label="学習パネル"></section>
+</main>
+<div id="sheet"></div>
+<script>
+{
+'use strict';
+const $=s=>document.querySelector(s), PI=Math.PI, TAU=PI*2;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const NAME={3:'三角柱',4:'四角柱',5:'五角柱',6:'六角柱',0:'円柱'}, KANJI={3:'三角形',4:'四角形',5:'五角形',6:'六角形',0:'円'};
+const SHAPES=[3,4,5,6,0];
+const C={side:'#3f8cff',base:'#f7594a',pale:'#d3e4fb',ink:'#17233f',mark:'#12a874',cut:'#d6006c',white:'#ffffff'};
+const LEN=['#00a676','#8a3ffc','#ff8a00','#00a3c7','#d6006c','#6b4a2b'];
+const num=x=>String(Math.round(x*100)/100);
+const R=(a,b)=>`<ruby>${a}<rt>${b}</rt></ruby>`;
+const TEI=R('底面','ていめん'),SOKU=R('側面','そくめん'),TYO=R('頂点','ちょうてん'),KYOKU=R('曲面','きょくめん');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('rittai.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('rittai.'+k,JSON.stringify(v))}catch{}}};
+
+/* ---------- 行列 ---------- */
+const I4=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+const mul=(a,b)=>{const o=Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
+const tr=(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1], sc=(x,y=x,z=x)=>[x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1];
+const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]};
+const ry=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]};
+const rz=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]};
+const chain=(...m)=>m.reduce(mul);
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+const lerp3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
+const mp=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
+const md=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2],m[1]*p[0]+m[5]*p[1]+m[9]*p[2],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]];
+const look=(e,t,u)=>{const z=nrm(sub(e,t)),x=nrm(cross(u,z)),y=cross(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1]};
+const persp=(f,a,n,r)=>{const t=1/Math.tan(f/2);return[t/a,0,0,0,0,t,0,0,0,0,(r+n)/(n-r),-1,0,0,2*r*n/(n-r),0]};
+const orth=(s,n,f)=>[1/s,0,0,0,0,1/s,0,0,0,0,-2/(f-n),0,0,0,-(f+n)/(f-n),1];
+const centroid=ps=>{const c=[0,0,0];for(const p of ps){c[0]+=p[0];c[1]+=p[1];c[2]+=p[2]}return c.map(v=>v/ps.length)};
+
+/* ---------- WebGL ---------- */
+const cv=$('#gl'), gl=cv.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:false});
+if(!gl){$('#stage').innerHTML='<div id="fail"><b>この端末では3Dを表示できません。<br>ブラウザを新しくするか、別の端末で開いてください。</b></div>';throw new Error('WebGL2 unavailable')}
+const VS=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aC;layout(location=3) in vec3 aM;
+uniform mat4 uVP,uM,uL;out vec3 vP,vN;out vec4 vC,vS;out vec3 vM;
+void main(){vec4 w=uM*vec4(aP,1.);vP=w.xyz;vN=mat3(uM)*aN;vC=aC;vM=aM;vS=uL*w;gl_Position=uVP*w;}`;
+const FS=`#version 300 es
+precision highp float;precision highp sampler2DShadow;
+in vec3 vP,vN;in vec4 vC,vS;in vec3 vM;out vec4 o;
+uniform vec3 uEye,uB0,uB1,uSun;uniform vec2 uRes;uniform float uAlpha,uDash,uShade;uniform int uMode,uSide;uniform sampler2DShadow uSh;
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+float shadow(vec3 n){vec3 p=vS.xyz/vS.w*.5+.5;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;
+ float b=.0012+.0035*(1.-max(dot(n,uSun),0.)),s=0.,a=fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)*6.283;mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));
+ for(int i=0;i<16;i++){float t=float(i)*2.39996,q=sqrt((float(i)+.5)/16.)*.0042;s+=texture(uSh,vec3(p.xy+r*vec2(cos(t),sin(t))*q,p.z-b));}return s/16.;}
+vec3 env(vec3 r){vec3 c=mix(vec3(.62,.47,.22),vec3(.86,.92,1.),smoothstep(-.35,.35,r.y));c+=vec3(1.5)*smoothstep(.86,.93,dot(r,normalize(vec3(-.6,.55,.6))));c+=vec3(.7)*smoothstep(.9,.96,dot(r,normalize(vec3(.8,.35,.35))));return c;}
+void main(){
+ vec2 q=gl_FragCoord.xy/uRes-.5;vec3 bg=lin(mix(uB0,uB1,smoothstep(.05,.8,length(q*vec2(1.,1.1)))));
+ if(uMode==3){o=vec4(pow(bg,vec3(1./2.2)),1.);return;}
+ vec3 n=normalize(vN),v=normalize(uEye-vP);float f=dot(n,v);
+ if(uSide==1&&f>0.)discard;if(uSide==2&&f<=0.)discard;
+ if(uDash>0.&&fract(vM.z/uDash)>.55)discard;
+ if(f<0.)n=-n;float sh=mix(1.,shadow(n),uShade);
+ if(uMode==1){o=vec4(pow(bg*mix(vec3(.50,.40,.42),vec3(1.),sh),vec3(1./2.2)),1.);return;}
+ vec3 c=lin(vC.rgb);float ro=vM.x,me=vM.y;
+ if(uMode==2){vec2 g=vP.xz,w=fwidth(g);vec2 a=abs(fract(g-.5)-.5)/w,b=abs(fract(g*2.-.5)-.5)/w/2.;
+  float l1=1.-clamp(min(a.x,a.y)-.35,0.,1.),l2=1.-clamp(min(b.x,b.y)-.1,0.,1.);float fade=clamp(.16/max(w.x,w.y),0.,1.);
+  c=mix(c,lin(vec3(.45,.73,.93)),max(l1*.85,l2*.33*fade));}
+ float nl=max(dot(n,uSun),0.);vec3 h=normalize(uSun+v);float nh=max(dot(n,h),0.),a2=ro*ro*ro*ro,d=nh*nh*(a2-1.)+1.;
+ float sp=a2/(3.1416*d*d+1e-4)*.25;float fr=pow(1.-abs(f),5.);vec3 F=mix(vec3(.04),c,me);F+=(max(vec3(1.-ro),F)-F)*fr;
+ vec3 am=mix(vec3(.50,.42,.34),vec3(.62,.67,.76),n.y*.5+.5);
+ vec3 col=c*(1.-me)*(am+nl*sh*vec3(.74,.69,.62)+max(dot(n,v),0.)*.2);
+ col+=F*env(reflect(-v,n))*mix(1.,.25,ro)*mix(.55,1.,sh)+F*sp*nl*sh*1.6;
+ col=mix(col,1.-exp(-col*1.6),smoothstep(.75,1.6,max(col.r,max(col.g,col.b)))*.6);
+ float al=vC.a*uAlpha;if(uAlpha<1.)al=clamp(al+fr*.35,0.,1.);
+ o=vec4(pow(max(col,0.),vec3(1./2.2)),al);}`;
+const mk=(vs,fs)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const k=gl.getActiveUniform(p,i).name;u[k]=gl.getUniformLocation(p,k)}return{p,u}};
+const main=mk(VS,FS), depth=mk(`#version 300 es
+layout(location=0) in vec3 aP;uniform mat4 uVP,uM;void main(){gl_Position=uVP*uM*vec4(aP,1.);}`,`#version 300 es
+precision mediump float;void main(){}`);
+const SZ=2048, shT=gl.createTexture(), shF=gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D,shT);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SZ,SZ);
+for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shT,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+
+const rgbC={};const rgb=h=>rgbC[h]||(rgbC[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));
+class Mesh{
+ constructor(){this.d=[];this.T=null;this.ro=.6;this.me=0;this.vao=gl.createVertexArray();this.vb=gl.createBuffer();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.vb);[3,3,4,3].reduce((o,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,52,o);return o+n*4},0);this.n=0}
+ clear(){this.d.length=0;this.T=null;this.ro=.6;this.me=0;return this}
+ mat(ro,me=0){this.ro=ro;this.me=me;return this}
+ at(...m){this.T=m.length?chain(...m):null;return this}
+ v(p,n,c,x=0){if(this.T){p=mp(this.T,p);n=nrm(md(this.T,n))}this.d.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],1,this.ro,this.me,x)}
+ tri(a,b,c,na,nb,nc,k){this.v(a,na,k);this.v(b,nb,k);this.v(c,nc,k)}
+ up(){gl.bindBuffer(gl.ARRAY_BUFFER,this.vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.d),gl.DYNAMIC_DRAW);this.n=this.d.length/13;return this}
+ poly(ps,n,col){const k=rgb(col);for(let i=1;i<ps.length-1;i++)this.tri(ps[0],ps[i],ps[i+1],n,n,n,k);return this}
+ quad(a,b,c,d,n1,n2,col){const k=rgb(col);this.tri(a,b,c,n1,n2,n2,k);this.tri(a,c,d,n1,n2,n1,k);return this}
+ tube(a,b,r,col,o=0,sg=7){const d=sub(b,a),L=len(d);if(L<1e-6)return this;const z=nrm(d),x=nrm(cross(Math.abs(z[1])>.9?[1,0,0]:[0,1,0],z)),y=cross(z,x),k=rgb(col);
+  for(let i=0;i<sg;i++){const p=i/sg*TAU,q=(i+1)/sg*TAU,n1=add([x[0]*Math.cos(p),x[1]*Math.cos(p),x[2]*Math.cos(p)],y,Math.sin(p)),n2=add([x[0]*Math.cos(q),x[1]*Math.cos(q),x[2]*Math.cos(q)],y,Math.sin(q));
+   const A=add(a,n1,r),B=add(a,n2,r),D=add(b,n1,r),E=add(b,n2,r);this.v(A,n1,k,o);this.v(D,n1,k,o+L);this.v(E,n2,k,o+L);this.v(A,n1,k,o);this.v(E,n2,k,o+L);this.v(B,n2,k,o)}return this}
+ dash(a,b,r,col,gap){if(gap<.02)return this.tube(a,b,r,col);const L=len(sub(b,a)),n=Math.max(2,Math.round(L/.5));for(let i=0;i<n;i++)this.tube(lerp3(a,b,i/n+gap/2/n),lerp3(a,b,(i+1)/n-gap/2/n),r,col);return this}
+ ball(c,r,col,sg=10){const k=rgb(col),P=(i,j)=>{const t=i/sg*PI,f=j/sg*TAU;return[Math.sin(t)*Math.cos(f),Math.cos(t),Math.sin(t)*Math.sin(f)]};for(let i=0;i<sg;i++)for(let j=0;j<sg;j++){const a=P(i,j),b=P(i+1,j),d=P(i+1,j+1),e=P(i,j+1);this.tri(add(c,a,r),add(c,b,r),add(c,d,r),a,b,d,k);this.tri(add(c,a,r),add(c,d,r),add(c,e,r),a,d,e,k)}return this}
+ /* ring:[x,z,nx,nz] を輪郭 prof:[外へのずれ,高さ,色] にそって立ち上げる */
+ loft(ring,prof,col,cap=3){const m=prof.length,sn=[];for(let j=0;j<m-1;j++){const a=prof[j],b=prof[j+1];sn.push(nrm([b[1]-a[1],-(b[0]-a[0]),0]))}
+  const N=(j,g)=>{const s=sn[j],t=sn[j+g];return t&&s[0]*t[0]+s[1]*t[1]>.7?nrm(add(s,t)):s};
+  const pt=(r,p)=>[r[0]+r[2]*p[0],p[1],r[1]+r[3]*p[0]],nn=(r,n)=>[r[2]*n[0],n[1],r[3]*n[0]];
+  for(let j=0;j<m-1;j++){const a=prof[j],b=prof[j+1],k=rgb(b[2]||col),na=N(j,-1),nb=N(j,1);
+   for(let i=0;i<ring.length;i++){const r=ring[i],s=ring[(i+1)%ring.length];const A=pt(r,a),B=pt(s,a),D=pt(r,b),E=pt(s,b);this.tri(A,D,E,nn(r,na),nn(r,nb),nn(s,nb),k);this.tri(A,E,B,nn(r,na),nn(s,nb),nn(s,na),k)}}
+  if(cap&1)this.poly(ring.map(r=>pt(r,prof[m-1])),[0,1,0],prof[m-1][2]||col);if(cap&2)this.poly(ring.map(r=>pt(r,prof[0])),[0,-1,0],prof[0][2]||col);return this}
+}
+const CIR=(n=48)=>Array.from({length:n},(_,i)=>[0,0,Math.cos(i/n*TAU),Math.sin(i/n*TAU)]);
+/* 多角形(反時計回りx,z)→角丸リング */
+const roundRing=(ps,r,sg=4)=>{const n=ps.length,area=ps.reduce((s,p,i)=>{const q=ps[(i+1)%n];return s+p[0]*q[1]-q[0]*p[1]},0),g=area>0?1:-1,o=[];for(let i=0;i<n;i++){const a=ps[(i+n-1)%n],b=ps[i],c=ps[(i+1)%n];const f=(p,q)=>{const d=[q[0]-p[0],q[1]-p[1]],l=Math.hypot(...d);return[d[1]/l*g,-d[0]/l*g]};const u=f(a,b),v=f(b,c),k=1+u[0]*v[0]+u[1]*v[1],cx=b[0]-(u[0]+v[0])/k*r,cz=b[1]-(u[1]+v[1])/k*r;const m=r?sg:1;for(let j=0;j<=m;j++){let x=mix(u[0],v[0],j/m),z=mix(u[1],v[1],j/m);const l=Math.hypot(x,z);x/=l;z/=l;o.push([cx+x*r,cz+z*r,x,z])}}return o};
+const bev=(h,b,o=0,col)=>[[o-b,0,col],[o-b*.3,b*.3,col],[o,b,col],[o,h-b,col],[o-b*.3,h-b*.3,col],[o-b,h,col]];
+/* 平らな辺が手前(+z)にくる正多角形 */
+const regular=(n,s)=>{const q=s/2/Math.sin(PI/n);return Array.from({length:n},(_,i)=>{const a=PI/2+PI/n+i*TAU/n;return[q*Math.cos(a),q*Math.sin(a)]})};
+
+/* ---------- 描画 ---------- */
+const FOV=.56, SUN=nrm([-.52,1,.46]);
+const YEL=[[1,.86,.40],[.965,.70,.12]], WHT=[[1,1,1],[1,1,1]];
+const floor=new Mesh();floor.poly([[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]],[0,1,0],C.white).up();
+const paper=new Mesh();
+/* items:{m:Mesh,e:Mesh(線),M,alpha,hid} */
+function render(sc3,cam,x,y,w,h,bg){
+ const Rr=sc3.R,ct=sc3.c,Lv=look(add(ct,SUN,Rr*3),ct,[0,0,1]),L=mul(orth(Rr*1.25,.1,Rr*6),Lv);
+ const each=f=>{for(const it of sc3.items){if(it.m)f(it,it.m,0);if(it.e)f(it,it.e,1)}};
+ gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.viewport(0,0,SZ,SZ);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);gl.uniformMatrix4fv(depth.u.uVP,false,L);
+ each((it,m)=>{if(it.alpha<.05||it.noShadow)return;gl.uniformMatrix4fv(depth.u.uM,false,it.M||I4());gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n)});
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(x,y,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,w,h);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);
+ const u=main.u;gl.useProgram(main.p);gl.uniform2f(u.uRes,w,h);gl.uniform3fv(u.uB0,bg[0]);gl.uniform3fv(u.uB1,bg[1]);gl.uniform3fv(u.uSun,SUN);gl.uniform3fv(u.uEye,cam.eye);gl.uniform1f(u.uShade,1);gl.uniform1f(u.uDash,0);gl.uniform1f(u.uAlpha,1);gl.uniform1i(u.uSide,0);gl.uniform1i(u.uSh,0);gl.uniformMatrix4fv(u.uL,false,L);
+ const go=(m,M)=>{gl.uniformMatrix4fv(u.uM,false,M||I4());gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n)};
+ gl.depthMask(false);gl.disable(gl.DEPTH_TEST);gl.uniform1i(u.uMode,3);gl.uniformMatrix4fv(u.uVP,false,I4());go(floor,rx(PI/2));gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+ gl.uniformMatrix4fv(u.uVP,false,cam.vp);gl.uniform1i(u.uMode,1);gl.uniform1f(u.uShade,sc3.shade??1);go(floor,mul(tr(ct[0],-.06,ct[2]),sc(Rr*1.2)));
+ if(sc3.paper){gl.uniform1i(u.uMode,2);go(paper)}
+ gl.uniform1i(u.uMode,0);
+ gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.2,2);
+ for(const it of sc3.items)if(it.m&&it.alpha>=1){gl.uniform1f(u.uShade,1);go(it.m,it.M)}
+ gl.disable(gl.POLYGON_OFFSET_FILL);
+ for(const it of sc3.items)if(it.e&&(it.ea??1)>=1&&it.alpha>=1)go(it.e,it.M);
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);
+ for(const it of sc3.items)if(it.alpha<1&&it.alpha>.01){
+  if(it.m){gl.uniform1f(u.uAlpha,it.alpha);gl.uniform1f(u.uShade,.25);gl.depthMask(false);for(const s of[1,2]){gl.uniform1i(u.uSide,s);go(it.m,it.M)}gl.uniform1i(u.uSide,0);
+   if(it.e){gl.depthMask(true);gl.colorMask(false,false,false,false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.2,2);go(it.m,it.M);gl.disable(gl.POLYGON_OFFSET_FILL);gl.colorMask(true,true,true,true)}}
+  if(it.e){gl.depthMask(false);gl.depthFunc(gl.GREATER);gl.uniform1f(u.uDash,.42);gl.uniform1f(u.uAlpha,.6*(it.ea??1));go(it.e,it.M);gl.uniform1f(u.uDash,0);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.uniform1f(u.uAlpha,it.ea??1);go(it.e,it.M)}
+  gl.depthMask(true)}
+ gl.uniform1f(u.uAlpha,1);gl.disable(gl.BLEND);for(const it of sc3.items)if(it.top)go(it.m,it.M);
+}
+const camOf=(yaw,pit,dist,t,asp,sy=0)=>{const e=[t[0]+dist*Math.cos(pit)*Math.sin(yaw),t[1]+dist*Math.sin(pit),t[2]+dist*Math.cos(pit)*Math.cos(yaw)];const V=look(e,t,pit>1.5?[-Math.sin(yaw),0,-Math.cos(yaw)]:[0,1,0]);return{eye:e,V,vp:mul(tr(0,sy,0),mul(persp(FOV,asp,dist*.12,dist*8+60),V))}};
+/* 全点が画面に入る距離 */
+const fitDist=(pts,yaw,pit,t,asp,mx=1,my=1)=>{const V=camOf(yaw,pit,1,t,asp).V,ty=Math.tan(FOV/2),tx=ty*asp;let d=1;for(const p of pts){const q=mp(V,p),z=q[2]+1;d=Math.max(d,Math.abs(q[0])/(tx*mx)+z,Math.abs(q[1])/(ty*my)+z)}return d};
+
+/* ---------- 立体とてん開図 ---------- */
+const N0=72;
+function spec(n,o={}){
+ const h=o.h??7;let w,t;
+ if(n===0){const r=o.r??3;w=Array(N0).fill(TAU*r/N0);t=Array(N0).fill(TAU/N0)}
+ else if(o.right){w=[4,3,5];t=[PI/2,PI-Math.atan2(4,3),PI-Math.atan2(3,4)]}
+ else{w=Array(n).fill(o.s??4);t=Array(n).fill(TAU/n)}
+ const m=w.length,r=Math.floor((m-1)/2);
+ return{n,h,w,t,base:{w,t},r:o.r??3,s:o.s??4,right:!!o.right,bases:[{j:o.top??r,e:-1},{j:o.bot??r,e:1}],round:n===0};
+}
+const walk=(w,t,j)=>{const o=[];let x=0,y=0,a=0;for(let k=0;k<w.length;k++){o.push([x,y]);const i=(j+k)%w.length;x+=Math.cos(a)*w[i];y+=Math.sin(a)*w[i];a+=t[i]}return o};
+/* 返り値: faces[{k,i,p,n,ns}] edges[{a,b,k,i}] */
+function strip(sp,uS,uB,rho,slide=0){
+ const m=sp.w.length,r=Math.floor((m-1)/2),P=Array(m+1),D=Array(m),f=1-uS;
+ P[r]=[0,0];D[r]=0;P[r+1]=[sp.w[r],0];
+ for(let i=r+1;i<m;i++){D[i]=D[i-1]+sp.t[i-1]*f;P[i+1]=[P[i][0]+Math.cos(D[i])*sp.w[i],P[i][1]+Math.sin(D[i])*sp.w[i]]}
+ for(let i=r-1;i>=0;i--){D[i]=D[i+1]-sp.t[i]*f;P[i]=[P[i+1][0]-Math.cos(D[i])*sp.w[i],P[i+1][1]-Math.sin(D[i])*sp.w[i]]}
+ const left=-sp.w.slice(0,r).reduce((a,b)=>a+b,0),ox=Math.round(left)-left,z1=Math.floor(sp.h/2),z0=z1-sp.h;
+ const c=Math.cos(rho),s=Math.sin(rho),X=(x,y,z)=>[x+ox,y*c-z*s,y*s+z*c],faces=[],edges=[];
+ const nor=a=>{const x=Math.sin(a),y=-Math.cos(a);return[x,y*c,y*s]};
+ for(let i=0;i<m;i++){const a=P[i],b=P[i+1],na=nor(sp.round&&i?(D[i]+D[i-1])/2:D[i]-(sp.round?sp.t[i]*f/2:0)),nb=nor(sp.round?(i<m-1?(D[i]+D[i+1])/2:D[i]+sp.t[i]*f/2):D[i]);
+  faces.push({k:'side',i,p:[X(a[0],a[1],z0),X(b[0],b[1],z0),X(b[0],b[1],z1),X(a[0],a[1],z1)],n:nor(D[i]),ns:[na,nb]});
+  edges.push({k:'rim',i,e:-1,a:X(a[0],a[1],z0),b:X(b[0],b[1],z0)},{k:'rim',i,e:1,a:X(a[0],a[1],z1),b:X(b[0],b[1],z1)});
+  if(i===0)edges.push({k:'cut',i,a:X(a[0],a[1],z0),b:X(a[0],a[1],z1)});else if(!sp.round)edges.push({k:'crease',i,a:X(a[0],a[1],z0),b:X(a[0],a[1],z1)});
+  if(i===m-1)edges.push({k:'cut',i:0,a:X(b[0],b[1],z0),b:X(b[0],b[1],z1)})}
+ sp.bases.forEach((B,bi)=>{const j=B.j,a=D[j],ex=[Math.cos(a),Math.sin(a)],ey=[-Math.sin(a),Math.cos(a)],g=uB*PI/2,z=B.e<0?z0+slide*sp.h:z1,cg=Math.cos(g),sg=Math.sin(g)*B.e;
+  const lift=slide&&B.e<0?-.03*slide:0;
+  const ps=walk(sp.base.w,sp.base.t,j%sp.base.w.length).map(([u,v])=>X(P[j][0]+ex[0]*u+ey[0]*v*cg,P[j][1]+ex[1]*u+ey[1]*v*cg,z+v*sg+lift));
+  let q=cross(sub(ps[1],ps[0]),sub(ps[Math.floor(ps.length/2)+(ps.length===3?1:0)],ps[0]));q=nrm(q);const out=md(I4(),X(-ox-ey[0]*sg*0+ex[0]*0,0,0));const want=(()=>{const y=-ey[1]*Math.sin(g),x=-ey[0]*Math.sin(g),zz=B.e*cg;return[x,y*c-zz*s,y*s+zz*c]})();if(dot(q,want)<0)q=[-q[0],-q[1],-q[2]];
+  faces.push({k:'base',i:bi,p:ps,n:q});ps.forEach((p,i)=>edges.push({k:'edge',bi,i:(j+i)%ps.length,hinge:i===0&&!sp.round,a:p,b:ps[(i+1)%ps.length]}))});
+ return lift({faces,edges,X,P,z0,z1,sp});
+}
+function flower(sp,uS,uB){
+ const n=sp.w.length,r=Math.floor((n-1)/2),V=walk(sp.w,sp.t,r).map(([a,b])=>[a,0,-b]),faces=[],edges=[],f=uS*PI/2;
+ faces.push({k:'base',i:1,p:V,n:[0,-1,0]});
+ for(let q=0;q<n;q++){const i=(r+q)%n,a=V[q],b=V[(q+1)%n],ex=nrm(sub(b,a)),o=[-ex[2],0,ex[0]],d=add([0,Math.cos(f),0],o,Math.sin(f)),A=add(a,d,sp.h),B=add(b,d,sp.h);
+  const nn=add([0,-Math.sin(f),0],o,Math.cos(f));faces.push({k:'side',i,p:[a,b,B,A],n:nn,ns:[nn,nn]});
+  edges.push({k:'edge',bi:1,hinge:true,i,a,b},{k:'cut',i,a,b:A},{k:'cut',i:(i+1)%n,a:b,b:B},{k:'rim',i,e:-1,a:A,b:B});
+  if(i===sp.bases[0].j){const g=f-PI/2*(1-uB),e=add([0,Math.cos(g),0],o,Math.sin(g)),ps=walk(sp.w,sp.t,i).map(([u,v])=>add(add(A,ex,u),e,v));const m=add([0,-Math.sin(g),0],o,Math.cos(g));
+   faces.push({k:'base',i:0,p:ps,n:m});ps.forEach((p,x)=>edges.push({k:'edge',bi:0,i:(i+x)%n,hinge:x===0,a:p,b:ps[(x+1)%n]}))}}
+ return lift({faces,edges,sp,flower:true});
+}
+function lift(g){let y=1e9;for(const f of g.faces)for(const p of f.p)y=Math.min(y,p[1]);const mv=new Set();for(const f of g.faces)for(const p of f.p)mv.add(p);for(const e of g.edges){mv.add(e.a);mv.add(e.b)}for(const p of mv)p[1]-=y;g.dy=y;g.pts=g.faces.flatMap(f=>f.p);return g}
+const atT=(sp,t,fl)=>fl?flower(sp,ss(.3,1,t),ss(0,.5,t)):strip(sp,ss(.42,1,t),ss(.2,.55,t),PI/2*(1-ss(0,.24,t)));
+/* 面と線を メッシュに */
+function toMesh(g,m,e,o={}){
+ m.clear().mat(.52);e.clear().mat(.45);const u=o.t??0,rd=g.sp.round,lw=o.lw??.055;
+ for(const f of g.faces){const c=o.face?.(f)??(f.k==='base'?C.base:C.side);if(f.k==='side')m.quad(f.p[0],f.p[1],f.p[2],f.p[3],f.ns[0],f.ns[1],c);else m.poly(f.p,f.n,c)}
+ const js=new Set();
+ for(const q of g.edges){let c=C.ink,w=lw,gap=0;
+  if(rd&&q.k==='cut'&&!o.cut)continue;
+  if(o.same&&(q.k==='rim'||q.k==='edge')){c=rd?hue(q.i/N0):LEN[q.i%6];w=.12}
+  else if(q.k==='cut'&&o.cut&&u<.3)c=C.cut,w=.085;
+  else if(!g.flower&&(q.k==='crease'||q.hinge||(q.k==='rim'&&!rd&&g.sp.bases.some(b=>b.j===q.i&&b.e===q.e)))||g.flower&&(q.hinge||q.k==='rim'&&q.i===g.sp.bases[0].j))gap=.42*ss(.5,1,u);
+  const s=o.edge?.(q);if(s){c=s.c;w=s.w}
+  if(gap)e.dash(q.a,q.b,w*.85,c,gap);else{e.tube(q.a,q.b,w,c,rd?q.i*g.sp.w[0]:0,rd?6:8);if(!rd)for(const p of[q.a,q.b]){const k=p.map(v=>v.toFixed(2)).join()+w;if(!js.has(k)){js.add(k);e.ball(p,w,c,6)}}}}
+ return{m,e};
+}
+const hueC=[];const hue=x=>{const i=Math.floor(x*24)%24;if(!hueC[i]){const f=n=>{const k=(n+i/24*12)%12;return Math.round(255*(.5-.42*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};hueC[i]='#'+f(0)+f(8)+f(4)}return hueC[i]};
+function setPaper(pts){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of pts){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[2]);d=Math.max(d,p[2])}a=Math.floor(a)-2;b=Math.ceil(b)+2;c=Math.floor(c)-2;d=Math.ceil(d)+2;paper.clear().mat(.9);paper.poly([[a,-.035,c],[b,-.035,c],[b,-.035,d],[a,-.035,d]],[0,1,0],C.white).up()}
+
+/* ---------- 身のまわりの3Dモデル ---------- */
+const lay=h=>chain(rx(PI/2),tr(0,-h/2,0));
+const OBJ=[
+ {id:'can',nm:'かんジュース',n:0,r:1.45,h:5,why:'上と下の面が、合同な円だね。',b(m){m.mat(.25,.9).loft(CIR(),[[1.12,0],[1.2,.05],[1.45,.4]],'#d9dee6',2);m.mat(.32,.15).loft(CIR(),[[1.45,.4],[1.45,1.2,'#e23b2e'],[1.45,1.35,'#ffffff'],[1.45,3.5,'#e23b2e'],[1.45,3.65,'#ffffff'],[1.45,4.45,'#e23b2e']],'#e23b2e',0);m.mat(.22,.9).loft(CIR(),[[1.45,4.45],[1.22,4.8],[1.24,4.95],[1.18,5],[1.12,4.92],[1.1,4.8]],'#dfe4ea',1);m.at(tr(0,4.82,.25),sc(1,.25,1.5)).loft(CIR(20),[[.36,0],[.38,.2],[.3,.4]],'#b9c0ca');for(let i=0;i<9;i++){const a=i*TAU/9;m.at(ry(a),tr(0,2.4+.45*Math.sin(i*2.4),1.44),rx(PI/2)).mat(.35).loft(CIR(20),[[.3+.12*(i%3),0],[.3+.12*(i%3),.025]],i%2?'#ffce3a':'#ffffff')}m.at()}},
+ {id:'tent',nm:'テント',n:3,poly:()=>regular(3,4.6),h:5.4,lie:1,why:'前と後ろの三角形が底面。底面は、いつも下にあるとはかぎらないよ。',b(m,o){const p=regular(3,4.6),rg=roundRing(p,.06);m.mat(.75).loft(rg,[[0,0,'#ef7b1a'],[0,.5,'#ef7b1a'],[0,.52,'#ffffff'],[0,.7,'#ffffff'],[0,.72,'#ff9a2e'],[0,4.7,'#ff9a2e'],[0,4.72,'#ffffff'],[0,4.88,'#ffffff'],[0,4.9,'#ef7b1a'],[0,5.4,'#ef7b1a']],'#ff9a2e');const z=p[0][1],a=[-1,5.43,z],b=[1,5.43,z],c=[0,5.43,z-3];m.poly([a,b,c],[0,1,0],'#4a2c14');m.poly([[0,5.45,z-3],[-1,5.45,z],[-1.5,5.45,z]],[0,1,0],'#ffd49a').poly([[0,5.45,z-3],[1,5.45,z],[1.5,5.45,z]],[0,1,0],'#ffd49a');const t=Math.min(...p.map(q=>q[1]));m.mat(.4,.6).tube([0,-.25,t],[0,5.65,t],.07,'#cfd6e0');}},
+ {id:'cake',nm:'ホールケーキ',n:0,r:2.3,h:2.5,why:'横の面が曲がっている（曲面）から、円柱だね。',b(m){m.mat(.7).loft(CIR(),[[2.3,0,'#f4d08c'],[2.3,.75,'#f4d08c'],[2.3,.77,'#fff6ea'],[2.3,1.1,'#fff6ea'],[2.3,1.12,'#e8484f'],[2.3,1.32,'#e8484f'],[2.3,1.34,'#fff6ea'],[2.3,1.55,'#fff6ea'],[2.3,1.57,'#f4d08c'],[2.3,1.95,'#f4d08c'],[2.33,1.97,'#fffaf3'],[2.33,2.35,'#fffaf3'],[2.2,2.48,'#fffaf3'],[2,2.5,'#fffaf3']],'#fffaf3');for(let i=0;i<8;i++){const a=i*TAU/8;m.at(ry(a),tr(0,2.48,1.72)).mat(.6).loft(CIR(14),[[.4,0],[.42,.14],[.3,.24],[.32,.32],[.16,.46],[0,.6]],'#fffdf8',0);m.at(ry(a+PI/8),tr(0,2.45,1.45)).mat(.28).loft(CIR(14),[[.2,0],[.34,.2],[.3,.42],[.14,.68],[0,.76]],'#e3202c',0)}m.at()}},
+ {id:'pencil',nm:'六角えんぴつ',n:6,s:.85,h:7.4,lie:1,why:'はしの面が六角形。細長くても、六角柱だよ。',b(m){const rg=roundRing(regular(6,.85),.07);m.mat(.28).loft(rg,[[0,0,'#0f7a4d'],[0,.7,'#0f7a4d']],'#0f7a4d',2);m.mat(.25,.8).loft(rg,[[.005,.7],[.005,.95]],'#e8c05a',0);m.mat(.28).loft(rg,[[0,.95],[0,7.36],[-.05,7.4]],'#17a065',0);m.mat(.8).poly(rg.map(r=>[r[0],7.4,r[1]]),[0,1,0],'#e9bf85');m.at(tr(0,7.39,0)).mat(.3,.4).loft(CIR(20),[[.24,0],[.24,.03]],'#3b3f49').at()}},
+ {id:'tissue',nm:'ティッシュの箱',n:4,poly:()=>[[-2.6,1.4],[-2.6,-1.4],[2.6,-1.4],[2.6,1.4]],h:1.7,why:'直方体も、底面が四角形だから四角柱といえるね。',b(m){const rg=roundRing([[-2.6,1.4],[-2.6,-1.4],[2.6,-1.4],[2.6,1.4]],.08);m.mat(.55).loft(rg,[[-.05,0,'#49b3c9'],[0,.05,'#49b3c9'],[0,.6,'#49b3c9'],[0,.62,'#e9f7fa'],[0,.8,'#e9f7fa'],[0,.82,'#7fd0df'],[0,1.65,'#7fd0df'],[-.05,1.7,'#7fd0df']],'#7fd0df');m.at(tr(0,1.7,0),sc(2.6,1,1)).loft(CIR(30),[[.58,0],[.58,.012]],'#e9f7fa');m.at(tr(0,1.712,0),sc(3,1,.8)).loft(CIR(30),[[.44,0],[.44,.01]],'#2b6472');const w=[];for(let i=0;i<60;i++){const a=i/60*TAU,q=1+.28*Math.sin(a*5)+.12*Math.sin(a*9+1);w.push([0,0,Math.cos(a)*q,Math.sin(a)*q])}m.at(tr(0,1.68,0),sc(1.5,1,.7)).mat(.85).loft(w,[[.4,0],[.34,.4],[.5,.95],[.72,1.35],[.4,1.15],[0,.7]],'#ffffff',0).at()}},
+ {id:'cheese',nm:'三角チーズ',n:3,poly:()=>[[-1.7,1.5],[0,-2.3],[1.7,1.5]],h:1.7,why:'上から見ると三角形。三角柱だね。',b(m){const p=[[-1.7,1.5],[0,-2.3],[1.7,1.5]];m.mat(.45).loft(roundRing(p,.12),bev(1.7,.08),'#ffd23f');m.mat(.5);for(const[x,y,r]of[[-1,.6,.3],[.1,1.15,.24],[.95,.65,.36],[-.35,.38,.16],[1.2,1.3,.15]])m.at(tr(x,y,1.5),rx(PI/2)).loft(CIR(24),[[r,0],[r,.012]],'#e59a10');for(const[x,z,r]of[[0,.6,.34],[-.7,1,.2],[.3,-.7,.2],[.8,.9,.17]])m.at(tr(x,1.7,z)).loft(CIR(24),[[r,0],[r,.012]],'#e59a10');m.at()}},
+ {id:'dice',nm:'サイコロ',n:4,s:3,h:3,why:'立方体も四角柱のなかま。どの面も正方形だね。',b(m){const rg=roundRing(regular(4,3),.28,6);m.mat(.25).loft(rg,[[-.28,0],[-.12,.05],[-.04,.13],[0,.28],[0,2.72],[-.04,2.87],[-.12,2.95],[-.28,3]],'#fbfbf8');const q=.72,F=[[I4(),[[0,0]],'#e02b2b',.42],[rx(PI/2),[[-q,-q],[q,q]],C.ink,.26],[chain(ry(PI/2),rx(PI/2)),[[-q,-q],[0,0],[q,q]],C.ink,.26],[chain(ry(-PI/2),rx(PI/2)),[[-q,-q],[q,q],[-q,q],[q,-q]],C.ink,.26],[chain(ry(PI),rx(PI/2)),[[-q,-q],[q,q],[-q,q],[q,-q],[0,0]],C.ink,.26]];for(const[M,ps,c,r]of F)for(const[x,z]of ps)m.at(tr(0,1.5,0),M,tr(x,1.495,z)).loft(CIR(22),[[r,0],[r,.02]],c);m.at()}},
+ {id:'house',nm:'家',n:5,poly:()=>[[-1.8,1.5],[-1.8,-.9],[0,-2.5],[1.8,-.9],[1.8,1.5]],h:4,lie:1,why:'正面の形は五角形。家を、横にねかせた五角柱とみることができるね。',b(m){const p=this.poly();m.mat(.8).loft(roundRing(p,.02),[[0,0],[0,4]],'#fff1d8');const box=(x0,x1,y0,y1,z0,z1,c)=>m.loft(roundRing([[x0,z0],[x0,z1],[x1,z1],[x1,z0]],.03),[[0,y0],[0,y1]],c);m.mat(.6);for(const s of[-1,1]){const a=Math.atan2(1.6,1.8);m.at(tr(s*.93,2,-1.78),rx(-PI/2),rz(-s*a));const L=2.62;m.at(tr(s*.95,0,-1.76),ry(s*-a));const rr=roundRing([[-L/2,.1],[-L/2,-.1],[L/2,-.1],[L/2,.1]],.04);m.loft(rr,[[0,-.25],[0,4.25]],'#c8402f')}m.at();m.mat(.6);box(-.45,.45,4,4.05,.05,1.5,'#7a4a24');for(const x of[-1.15,1.15])box(x-.36,x+.36,4,4.04,-.35,.4,'#6fc0ea');m.at(tr(0,4.02,-1.15)).loft(CIR(24),[[.36,0],[.36,.03]],'#6fc0ea').at();for(const s of[-1,1])for(const y of[1,2.8]){const x=s*1.8;box(Math.min(x,x+s*.04),Math.max(x,x+s*.04),y-.4,y+.4,-.3,.5,'#6fc0ea')}m.at(tr(.3,4.06,.8)).mat(.3,.7).ball([0,0,0],.07,'#ffce3a').at()}},
+ {id:'gift',nm:'プレゼントの箱',n:6,s:1.75,h:3,why:'ふたの面が六角形だから、六角柱だね。',b(m){const p=regular(6,1.75),rg=roundRing(p,.08);m.mat(.5).loft(rg,[[-.08,0],[-.08,2.25]],'#8e5bd8',2).loft(rg,[[0,2.2],[.02,2.24],[.02,2.96],[-.03,3]],'#a878ec');m.mat(.3);for(const a of[0,PI/3,-PI/3]){const q=1.75*Math.sqrt(3)/2;m.at(ry(a));m.loft(roundRing([[-.2,-q-.02],[-.2,q+.02],[.2,q+.02],[.2,-q-.02]],.01),[[0,0],[0,2.22]],'#ffd84d',0).loft(roundRing([[-.2,-q-.05],[-.2,q+.05],[.2,q+.05],[.2,-q-.05]],.01),[[0,2.2],[0,3.03]],'#ffd84d')}for(let i=0;i<6;i++){m.at(tr(0,3,0),ry(i*PI/3+.5),rz(.55),tr(.6,0,0),sc(.62,.34,.26)).ball([0,0,0],1,i%2?'#ffd84d':'#ffc21f',14)}m.at(tr(0,3.2,0)).ball([0,0,0],.25,'#ffb800').at()}},
+ {id:'battery',nm:'かん電池',n:0,r:1.05,h:5,why:'出っぱりをのぞくと、およそ円柱とみることができるね。',b(m){m.mat(.25,.9).loft(CIR(),[[.98,0],[1.05,.07],[1.05,.2]],'#cfd5dd',2);m.mat(.25,.3).loft(CIR(),[[1.05,.2,'#20242e'],[1.05,3.3,'#20242e'],[1.05,3.32,'#f0912a'],[1.05,4.85,'#f0912a']],'#20242e',0);m.mat(.25,.9).loft(CIR(),[[1.05,4.85],[1.03,4.95],[.95,5]],'#d9dee6',1).at(tr(0,5,0)).loft(CIR(24),[[.38,0],[.38,.26],[.33,.32]],'#e6eaf0').at()}},
+];
+{const od=['can','battery','gift','tent','cake','dice','tissue','house','cheese','pencil'];OBJ.sort((a,b)=>od.indexOf(a.id)-od.indexOf(b.id))}
+for(const o of OBJ){o.ps=o.poly?o.poly():o.n?regular(o.n,o.s):Array.from({length:64},(_,i)=>[o.r*Math.cos(i/64*TAU),o.r*Math.sin(i/64*TAU)]);
+ o.m=new Mesh();o.b(o.m);o.m.up();o.f=new Mesh().mat(.5);o.e=new Mesh().mat(.4);
+ const g=.05,cx=o.ps.reduce((s,p)=>s+p[0],0)/o.ps.length,cz=o.ps.reduce((s,p)=>s+p[1],0)/o.ps.length,Q=o.ps.map(p=>{const d=Math.hypot(p[0]-cx,p[1]-cz);return[p[0]+(p[0]-cx)/d*g*2,p[1]+(p[1]-cz)/d*g*2]}),lo=Q.map(p=>[p[0],-g,p[1]]),hi=Q.map(p=>[p[0],o.h+g,p[1]]);
+ o.f.poly(lo,[0,-1,0],C.base).poly(hi,[0,1,0],C.base);Q.forEach((p,i)=>{const j=(i+1)%Q.length,q=Q[j],d=nrm([p[0]+q[0]-2*cx,0,p[1]+q[1]-2*cz]),n1=o.n?0:nrm([p[0],0,p[1]]),n2=o.n?0:nrm([q[0],0,q[1]]);let k=nrm([q[1]-p[1],0,p[0]-q[0]]);if(dot(k,d)<0)k=k.map(v=>-v);o.f.quad(lo[i],lo[j],hi[j],hi[i],n1||k,n2||k,C.side);o.e.tube(lo[i],lo[j],.06,C.ink).tube(hi[i],hi[j],.06,C.ink);if(o.n){o.e.tube(lo[i],hi[i],.06,C.ink).ball(lo[i],.06,C.ink,6).ball(hi[i],.06,C.ink,6)}});o.f.up();o.e.up();
+ const z=Math.max(...o.ps.map(p=>p[1]));o.L=o.lie?chain(tr(0,z,0),ry(.0),lay(o.h)):I4();
+ o.box=[];for(const p of o.ps)for(const y of[0,o.h])o.box.push(mp(o.L,[p[0],y,p[1]]));
+ o.ht=Math.max(...o.box.map(p=>p[1]));}
+const PED=new Mesh().mat(.55);PED.loft(CIR(64),[[3.35,-.02],[3.35,.42],[3.3,.5],[3.2,.54]],'#ffffff').up();
+
+/* ---------- 状態 ---------- */
+let tab='find',dirty=true,meshDirty=true,W=1,H=1,asp=1;
+const cam={yaw:.55,pit:.42,zoom:1,d:20,t:[0,1,0],gy:.55,gp:.42,snap:true};
+const HOME={find:[0,.72],look:[.5,.36],open:[.32,.62],quiz:[.32,.7]};
+const st={
+ find:{sel:null,x:0,got:store.get('dex',{}),msg:null},
+ look:{n:3,lie:0,clear:true,cnt:null,marks:[],slide:0,tall:false,tbl:store.get('tbl',{})},
+ open:{n:3,s:6,r:3,h:7,right:false,t:0,top:1,bot:1,fl:false,same:false,ok:false,msg:null},
+ quiz:null
+};
+const fm=new Mesh(),em=new Mesh(),xm=new Mesh(),bm=new Mesh(),bl=new Mesh();
+let geo=null,labels=[],scene=null;
+const tws=[];
+const tween=(o,k,to,ms,cb)=>{for(let i=tws.length;i--;)if(tws[i].o===o&&tws[i].k===k)tws.splice(i,1);if(still)ms=1;tws.push({o,k,a:o[k],b:to,ms,s:performance.now(),cb})};
+const stop=(o,k)=>{for(let i=tws.length;i--;)if(tws[i].o===o&&tws[i].k===k)tws.splice(i,1)};
+const redo=()=>{meshDirty=dirty=true};
+const openSpec=()=>{const o=st.open;return spec(o.n,{s:o.s,r:o.r,h:o.h,right:o.right,top:o.n?o.top:Math.round(o.top),bot:o.n?o.bot:Math.round(o.bot)})};
+const perim=o=>o.n===0?o.r*2*3.14:o.right?12:o.s*o.n;
+const midE=(g,k,i,e)=>{const q=g.edges.find(q=>q.k===k&&q.i===i&&(e===undefined||q.e===e));return q&&lerp3(q.a,q.b,.5)};
+
+/* 調べる: 数える要素 */
+function elems(){const g=geo,n=st.look.n,o={side:[],base:[],vert:[],edge:[]};
+ g.faces.forEach(f=>{if(f.k==='base')o.base.push({id:'b'+f.i,c:centroid(f.p)});else if(n)o.side.push({id:'s'+f.i,c:centroid(f.p)})});
+ if(!n)o.side=[{id:'s0',c:centroid(g.faces[Math.floor(N0*.62)].p)}];
+ else for(const f of g.faces.filter(f=>f.k==='side')){o.vert.push({id:'v0'+f.i,c:f.p[0]},{id:'v1'+f.i,c:f.p[3]});o.edge.push({id:'e0'+f.i,a:f.p[0],b:f.p[1]},{id:'e1'+f.i,a:f.p[3],b:f.p[2]},{id:'e2'+f.i,a:f.p[0],b:f.p[3]})}
+ return o}
+const DIM=(m,a,b,txt,cls,col=C.ink)=>{m.mat(.5).tube(a,b,.045,col);const d=nrm(sub(b,a)),p=nrm(cross(d,Math.abs(d[1])>.8?[0,0,1]:[0,1,0]));for(const q of[a,b])m.tube(add(q,p,.25),add(q,p,-.25),.045,col);labels.push({p:lerp3(a,b,.5),t:txt,c:cls})};
+
+/* 展開図の寸法 */
+function dims(g,o,wt){const f=g.faces.filter(q=>q.k==='side'),a=f[0],z=f[f.length-1],y=.05,U=v=>[v[0],y,v[2]];
+ const A=U(a.p[3]),B=U(z.p[2]);DIM(xm,add(A,[0,0,-.55]),add(B,[0,0,-.55]),wt);DIM(xm,add(U(a.p[0]),[-.7,0,0]),add(A,[-.7,0,0]),`高さ ${num(o.h)}cm`);
+ const b=g.faces.find(q=>q.k==='base'&&q.i===0);if(o.n===0){const c=centroid(b.p);DIM(xm,U([c[0]-o.r,0,c[2]]),U([c[0]+o.r,0,c[2]]),`直径 ${num(o.r*2)}cm`)}
+ return[A,B]}
+
+function build(){
+ labels=[];xm.clear();const it=[];
+ if(tab==='find'){
+  const s=st.find,cols=asp>1.75?5:asp>.75?4:3,rows=Math.ceil(OBJ.length/cols);
+  OBJ.forEach((o,i)=>{const r=Math.floor(i/cols),k=r===rows-1?OBJ.length-(rows-1)*cols:cols,x=(i%cols-(k-1)/2)*7.6,z=(r-(rows-1)/2)*9.4;o.pos=[x,.54,z];o.M=mul(tr(x,.54,z),mul(ry(o.lie?.62:-.35),o.L));
+   const on=s.sel===i;if(s.sel!==null&&!on)return;const a=on?mix(1,.16,s.x):1;it.push({m:PED,M:tr(x,0,z),alpha:1});it.push({m:o.m,M:o.M,alpha:a>.995?1:a});if(on&&s.x>.01)it.push({m:o.f,e:o.e,M:o.M,alpha:.62*s.x,ea:s.x,noShadow:true});
+   if(s.sel===null||on)labels.push(on&&s.x>.5?{p:[x,o.ht+1.7,z],t:NAME[o.n],c:'got',up:1}:{p:[x,.1,z+3.6],t:s.got[o.id]?`${o.nm}＝${NAME[o.n]}`:o.nm,c:s.got[o.id]?'got':''})});
+  const o=OBJ[s.sel];const pts=o?o.box.map(p=>add(mp(ry(o.lie?.62:-.35),p),o.pos)).concat([[o.pos[0],o.ht+2,o.pos[2]],[o.pos[0]-3.3,0,o.pos[2]],[o.pos[0]+3.3,0,o.pos[2]]]):OBJ.flatMap(o=>[[-3.3,0,3.6],[3.3,0,3.6],[-2.5,o.ht+.6,0],[2.5,o.ht+.6,0]].map(p=>add(p,o.pos)));
+  scene={items:it,pts,shade:1};
+ }
+ if(tab==='look'){
+  const s=st.look,sp=spec(s.n,{s:[0,0,0,5,4.5,3.6,3.2][s.n],r:2.8,h:6}),cn=s.cnt;geo=strip(sp,0,0,PI/2*(1-s.lie),s.slide);
+  const has=id=>s.marks.includes(id);
+  toMesh(geo,fm,em,{face:f=>{const id=(f.k==='base'?'b':'s')+(f.k==='side'&&!s.n?0:f.i);if(!cn)return f.k==='base'?C.base:C.side;if((cn==='base')===(f.k==='base')&&(cn==='base'||cn==='side')&&has(id))return f.k==='base'?C.base:C.side;return C.pale}});
+  const E=elems();
+  if(cn){const L=E[cn];s.marks.forEach((id,i)=>{const q=L.find(e=>e.id===id);if(!q)return;const p=q.c||lerp3(q.a,q.b,.5);if(cn==='vert')xm.mat(.3).ball(p,.24,C.mark,14);if(cn==='edge')xm.mat(.35).tube(q.a,q.b,.13,C.mark).ball(q.a,.13,C.mark).ball(q.b,.13,C.mark);labels.push({p,t:i+1,c:'num'})})}
+  else if(s.slide<.05){const b=E.base,sd=E.side;labels.push({p:b[0].c,t:'底面'},{p:b[1].c,t:'底面'});const e=camEye();sd.map(q=>[len(sub(q.c,e)),q]).sort((a,b)=>a[0]-b[0]).slice(0,s.n>4?2:1).forEach(q=>labels.push({p:q[1].c,t:s.n?'側面':'側面（曲面）'}))}
+  if(s.tall){const b=geo.faces.filter(f=>f.k==='base');let a,c;if(s.n){a=geo.faces[0].p[0];c=geo.faces[0].p[3];const m=centroid(geo.pts),o=nrm([a[0]-m[0],s.lie>.5?a[1]-m[1]:0,s.lie>.5?0:a[2]-m[2]]);xm.mat(.35).tube(a,c,.13,'#d6006c').ball(a,.13,'#d6006c').ball(c,.13,'#d6006c');labels.push({p:add(lerp3(a,c,.5),o,.9),t:'高さ'})}else{a=centroid(b[0].p);c=centroid(b[1].p);if(s.slide)a=add(c,s.lie>.5?[0,0,-6]:[0,6,0]);xm.mat(.35).tube(a,c,.11,'#d6006c').ball(a,.17,'#d6006c').ball(c,.17,'#d6006c');labels.push({p:lerp3(a,c,.5),t:'高さ'})}}
+  if(s.slide>.9)labels.push({p:centroid(geo.faces.find(f=>f.k==='base'&&f.i===1).p),t:'ぴったり重なる＝合同',c:'got'});
+  setPaper([...strip(sp,0,0,PI/2).pts,...strip(sp,0,0,0).pts]);
+  it.push({m:fm.up(),e:em.up(),alpha:s.clear||cn||s.slide>0||s.tall?.62:1});if(xm.d.length)it.push({m:xm.up(),alpha:1,top:true});
+  const full=strip(sp,0,0,PI/2*(1-s.lie));scene={items:it,pts:full.pts,paper:true};
+ }
+ if(tab==='open'){
+  const o=st.open,sp=openSpec();geo=atT(sp,o.t,o.fl);toMesh(geo,fm,em,{t:o.t,cut:true,same:o.same});
+  if(o.t<.12)labels.push(o.fl?null:{p:add(geo.edges.find(q=>q.k==='cut').a,[0,-o.h*.5,0]),t:'ここで切る'});
+  labels=labels.filter(Boolean);
+  if(o.t>.985&&!o.fl)dims(geo,o,o.ok?`横 ${num(perim(o))}cm`:'横 □cm');
+  if(o.same&&!o.fl&&o.t>.985){const b=geo.faces.find(q=>q.k==='base'&&q.i===1);labels.push({p:centroid(b.p),t:o.n?'まわりの長さ':'円周',c:'same'})}
+  const flat=atT(sp,1,o.fl);setPaper([...flat.pts,...atT(sp,0,o.fl).pts]);
+  it.push({m:fm.up(),e:em.up(),alpha:1});if(xm.d.length)it.push({m:xm.up(),alpha:1});scene={items:it,pts:geo.pts,paper:true};
+ }
+ if(tab==='quiz'){
+  const q=st.quiz&&st.quiz.qs[st.quiz.i];
+  if(!q){geo=null;const g=[3,0,6].map((n,i)=>[strip(spec(n,{s:[4,0,2.4][i],r:1.9,h:5}),0,0,PI/2),i]);bm.clear();bl.clear();const pts=[];for(const[a,i]of g){const c=centroid(a.pts),t=tr((i-1)*6-c[0],0,-c[2]);const m=new Mesh(),e=new Mesh();toMesh(a,m,e);it.push({m:m.up(),e:e.up(),M:t,alpha:1});tmp.push(m,e);pts.push(...a.pts.map(p=>mp(t,p)))}scene={items:it,pts}}
+  else if(q.k==='box'){const u=q.u;geo=strip(q.sp,0,0,PI/2);const c=centroid(geo.pts);toMesh(geo,fm,em);const M=mul(tr(-c[0],.3+ss(.35,1,u)*6.2,-c[2]),I4());if(u>.02)it.push({m:fm.up(),e:em.up(),M,alpha:1});
+   bm.clear().mat(.85);const b=4,h=6.6,k='#c9965a',k2='#b98447',rr=roundRing([[-b,-b],[-b,b],[b,b],[b,-b]],.05),ri=roundRing([[-b+.2,-b+.2],[-b+.2,b-.2],[b-.2,b-.2],[b-.2,-b+.2]],.05);bm.loft(rr,[[0,0],[0,h]],k,2).loft(rr.map((r,i)=>[ri[i][0],ri[i][1],-r[2],-r[3]]),[[0,h],[0,.1]],k2,0);bm.poly([[-b,.12,-b],[b,.12,-b],[b,.12,b],[-b,.12,b]],[0,1,0],k2);
+   for(let i=0;i<4;i++){const a=ss(0,.45,u)*2.25;bm.at(ry(i*PI/2),tr(0,h+(i%2?.02:.09),b),rx(a));bm.loft(roundRing([[-b,-b],[-b,0],[b,0],[b,-b]],.03),[[0,0],[0,.09]],i%2?k2:'#d6a56a')}bm.at();
+   if(u<.05){labels.push({p:[0,h*.5,b+.1],t:'？',c:'pt'})}
+   it.push({m:bm.up(),alpha:1});scene={items:it,pts:[[-b-1,0,-b],[b+1,0,b],[-b,0,b],[b,0,-b],[0,mix(h+1,13,ss(.35,1,u)),0]]}}
+  else{geo=q.k==='pose'?strip(q.sp,0,0,q.lie?0:PI/2):atT(q.sp,q.t);toMesh(geo,fm,em,{t:q.t??0,cut:q.k!=='pose'});if(q.dim&&q.t>.985){const[A,B]=dims(geo,q.o,q.dim);if(q.ab){labels.push({p:add(A,[-.4,0,.75]),t:'A',c:'pt'},{p:add(B,[.4,0,.75]),t:'B',c:'pt'})}}
+   setPaper([...atT(q.sp,1).pts,...atT(q.sp,0).pts]);it.push({m:fm.up(),e:em.up(),alpha:1});if(xm.d.length)it.push({m:xm.up(),alpha:1});scene={items:it,pts:geo.pts,paper:q.k!=='pose'}}
+ }
+ let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const p of scene.pts)for(let i=0;i<3;i++){a[i]=Math.min(a[i],p[i]);b[i]=Math.max(b[i],p[i])}
+ scene.c=lerp3(a,b,.5);scene.R=Math.max(len(sub(b,a))/2*1.5,9);
+ if(tab==='find')scene.items.length&&(scene.c=lerp3([0,0,0],scene.c,1),scene.R=Math.max(scene.R,16));
+}
+const tmp=[];
+const camEye=()=>camOf(cam.yaw,cam.pit,cam.d,cam.t,asp).eye;
+
+/* ---------- ループ ---------- */
+const lab=$('#lab');let V=null,quality=1,lastT=0,slowN=0,slowT=0;
+/* 続けて描く間の平均が遅い端末では、解像度を下げて軽くする */
+const pace=now=>{const d=now-lastT;lastT=now;if(d>250)return;slowT+=d;if(++slowN<24)return;const a=slowT/slowN;slowN=slowT=0;if(a>40&&quality>.5){quality=Math.max(.5,quality*.75);size()}};
+function frame(now){
+ requestAnimationFrame(frame);
+ for(const t of[...tws]){const x=clamp((now-t.s)/t.ms,0,1);t.o[t.k]=mix(t.a,t.b,x*x*(3-2*x));redo();if(x>=1){tws.splice(tws.indexOf(t),1);t.cb&&t.cb()}}
+ if(tab==='open'&&document.activeElement!==$('#fold')&&$('#fold'))$('#fold').value=st.open.t*1000;
+ if(!dirty){lastT=slowN=slowT=0;return}
+ pace(now);
+ if(meshDirty){while(tmp.length){const m=tmp.pop();gl.deleteBuffer(m.vb);gl.deleteVertexArray(m.vao)}build();meshDirty=false}
+ const k=cam.snap||still?1:.16;let dy=cam.gy-cam.yaw;cam.yaw+=dy*(cam.snap?1:.35);cam.pit+=(cam.gp-cam.pit)*(cam.snap?1:.35);
+ const pb=$('#pick').children.length?$('#pick').offsetHeight+22:14,pt=W>600?58:64,low=Math.max(.35,(H-pb-pt)/H)*.94;
+ const gd=fitDist(scene.pts,cam.yaw,cam.pit,scene.c,asp,.86,low)*cam.zoom;
+ cam.t=lerp3(cam.t,scene.c,k);cam.d=mix(cam.d,gd,k);
+ const moving=Math.abs(dy)+Math.abs(cam.gp-cam.pit)+Math.abs(gd-cam.d)/gd+len(sub(cam.t,scene.c))/gd>.0015;cam.snap=false;
+ if(tab==='look'&&Math.abs(dy)>.02&&!st.look.cnt)meshDirty=true;
+ V=camOf(cam.yaw,cam.pit,cam.d,cam.t,asp,(pb-pt)/H);
+ render(scene,V,0,0,cv.width,cv.height,YEL);
+ while(lab.children.length<labels.length)lab.append(document.createElement('span'));while(lab.children.length>labels.length)lab.lastChild.remove();
+ labels.forEach((l,i)=>{const e=lab.children[i],p=proj(l.p);if(e.textContent!==String(l.t))e.textContent=l.t;e.className=l.c||'';const w=e.offsetWidth/2;e.style.transform=`translate(${clamp(p[0],w+4,W-w-4)}px,${p[1]}px) translate(-50%,-50%)`});
+ dirty=moving||meshDirty||tws.length>0;
+}
+const proj=p=>{const m=V.vp,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15],q=mp(m,p);return[(q[0]/w*.5+.5)*W,(.5-q[1]/w*.5)*H,w]};
+const size=()=>{const r=$('#stage').getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;asp=W/H;const d=Math.min(devicePixelRatio||1,2)*quality;cv.width=Math.round(W*d);cv.height=Math.round(H*d);cam.snap=true;redo()};
+const ro=new ResizeObserver(size);
+
+/* ---------- サムネイル ---------- */
+const thumb={};
+function shot(items,pts,yaw=.5,pit=.38){const n=160;let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const p of pts)for(let i=0;i<3;i++){a[i]=Math.min(a[i],p[i]);b[i]=Math.max(b[i],p[i])}const c=lerp3(a,b,.5),d=fitDist(pts,yaw,pit,c,1,.84,.84);if(cv.width<n||cv.height<n){cv.width=cv.height=n}render({items,c,R:Math.max(len(sub(b,a)),4),shade:.45},camOf(yaw,pit,d,c,1),0,0,n,n,WHT);const o=document.createElement('canvas');o.width=o.height=n;o.getContext('2d').drawImage(cv,0,cv.height-n,n,n,0,0,n,n);return o}
+function thumbs(){for(const n of[...SHAPES,'r']){const g=strip(n==='r'?spec(3,{right:true,h:5}):spec(n,{s:[0,0,0,4.4,4,3.1,2.7][n],r:2.4,h:5}),0,0,PI/2);toMesh(g,fm,em,{lw:.08});thumb[n]=shot([{m:fm.up(),e:em.up(),alpha:1}],g.pts)}
+ for(const o of OBJ){const M=mul(ry(o.lie?.62:-.35),o.L);thumb[o.id]=shot([{m:o.m,M,alpha:1}],o.box.map(p=>mp(ry(o.lie?.62:-.35),p)).concat([[0,o.ht+(o.id==='tissue'||o.id==='cake'||o.id==='gift'?.9:0),0]]),.1,.42)}}
+const putThumbs=el=>el.querySelectorAll('[data-th]').forEach(b=>{const s=thumb[b.dataset.th],c=document.createElement('canvas');c.width=c.height=160;c.getContext('2d').drawImage(s,0,0);c.setAttribute('aria-hidden','true');b.prepend(c)});
+
+/* ---------- パネル ---------- */
+const btn=(a,t,p,x='')=>`<button class="btn" data-a="${a}"${p===undefined?'':` aria-pressed="${!!p}"`} ${x}>${t}</button>`;
+const tip=t=>$('#tip').textContent=t||'';
+const panel=$('#panel');
+function ui(keep){
+ const y=panel.scrollTop,fa=document.activeElement&&panel.contains(document.activeElement)?document.activeElement.dataset.a||'':'';
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ const pk=$('#pick');const cur=tab==='look'?st.look.n:tab==='open'?(st.open.right?'r':st.open.n):null;
+ pk.innerHTML=tab==='look'||tab==='open'?SHAPES.map(n=>`<button data-a="shape:${n}" data-th="${n}" aria-pressed="${cur===n}">${NAME[n]}</button>`).join(''):'';putThumbs(pk);
+ $('#vTop').hidden=tab==='find';
+ panel.innerHTML={find:uiFind,look:uiLook,open:uiOpen,quiz:uiQuiz}[tab]();putThumbs(panel);panel.scrollTop=keep?y:0;
+ if(fa){const e=[...panel.querySelectorAll('[data-a]')].find(b=>b.dataset.a===fa&&!b.disabled);e&&e.focus({preventScroll:true})}
+}
+function uiFind(){const s=st.find,o=OBJ[s.sel],n=Object.keys(s.got).length;
+ const dex=`<h3>立体図かん　${n}／${OBJ.length}</h3><div class="dex">${OBJ.map((q,i)=>`<button data-a="obj:${i}" data-th="${q.id}" aria-label="${q.nm}${s.got[q.id]?'（見つけた）':''}" aria-pressed="${s.sel===i}" class="${s.got[q.id]?'got':''}"></button>`).join('')}</div>`;
+ if(!o)return`<h2>身のまわりから、柱の形を見つけよう</h2><p>気になるものをタップして、どの立体のなかまか考えよう。</p><p>目をつけるのは<b>面の形</b>。平行で合同な2つの面は、どこにあるかな。</p>${dex}${n===OBJ.length?'<div class="say good"><b>図かん完成！</b> 教室や家でも、角柱や円柱をさがしてみよう。</div>':''}<p class="ref">教科書 218〜219ページ</p>${n?`<div class="row">${btn('dexReset','図かんを最初から')}</div>`:''}`;
+ const done=s.x>0||s.done;
+ return`<h2>${o.nm}</h2><p>${done?'':'ぐるっと回して見てみよう。どの立体とみることができるかな。'}</p><div class="opts">${SHAPES.map(n=>`<button class="btn ${done&&n===o.n?'good':s.bad?.includes(n)?'bad':''}" data-a="ans:${n}" data-th="${n}" ${done||s.bad?.includes(n)?'disabled':''}>${NAME[n]}</button>`).join('')}</div>${s.msg?`<div class="say ${done?'good':'bad'}">${s.msg}</div>`:''}<div class="row">${done?btn('toOpen','この立体をひらく'):''}${btn('back','ならべて見る')}</div>${dex}`}
+function uiLook(){const s=st.look,t=s.tbl,cy=!s.n;const L={base:'底面',side:'側面',vert:'頂点',edge:'辺'};
+ const cell=(k,n)=>`<td class="${t[k+n]?'f':''}">${t[k+n]||'?'}</td>`;const full=[3,4,5,6].every(n=>t['side'+n]&&t['vert'+n]&&t['edge'+n]);
+ return`<h2>${NAME[s.n]}を調べよう</h2><p><i class="sw" style="background:var(--base)"></i>${TEI}は上下の面、<i class="sw" style="background:var(--side)"></i>${SOKU}は横の面。${cy?`円柱の側面のように曲がった面を${KYOKU}というよ。`:'角柱は、平面だけで囲まれているよ。'}</p>
+ <h3>タップして数えよう</h3><div class="row">${Object.keys(L).map(k=>btn('cnt:'+k,k==='vert'?TYO:L[k],s.cnt===k,cy&&(k==='vert'||k==='edge')?'disabled':'')).join('')}</div>
+ ${s.msg?`<div class="say ${s.good||''}">${s.msg}</div>`:''}
+ <h3>動かしてたしかめよう</h3><div class="row">${btn('lie','横にたおす',s.lie>.5)}${btn('slide','底面を重ねる',s.slideOn)}${btn('tall','高さ',s.tall)}${btn('clear','すかして見る',s.clear)}</div>
+ ${s.act?`<div class="say">${s.act}</div>`:''}
+ <h3>調べた数</h3><table><tr><th></th>${[3,4,5,6].map(n=>`<th>${NAME[n]}</th>`).join('')}</tr><tr><th>底面の形</th>${[3,4,5,6].map(n=>`<td class="${t['base'+n]?'f':''}" style="font-size:14px">${t['base'+n]?KANJI[n]:'?'}</td>`).join('')}</tr>${['side','vert','edge'].map(k=>`<tr><th>${L[k]}の数</th>${[3,4,5,6].map(n=>cell(k,n)).join('')}</tr>`).join('')}</table>
+ ${full?`<div class="say good"><b>きまりは見つかったかな？</b><br>□角柱なら、側面は □、頂点は □×2、辺は □×3。八角柱の辺は何本になるかな。</div>`:'<p class="ref" style="margin-top:8px">4つの角柱を調べると、きまりが見えてくるよ。</p>'}
+ <div class="row">${btn('tblReset','表を消す')}</div><p class="ref" style="margin-top:12px">教科書 219〜222ページ</p>`}
+function uiOpen(){const o=st.open,m=o.n||N0;
+ return`<h2>${o.right?'直角三角形の三角柱':NAME[o.n]}をひらこう</h2>
+ <input type="range" id="fold" min="0" max="1000" value="${o.t*1000}" aria-label="ひらきぐあい"><div class="ends"><span>組み立てた形</span><span>てん開図</span></div>
+ <button class="btn go" data-a="play">${o.t>.5?'組み立てる':'切りひらく'}</button>
+ ${o.fl?'<div class="say">底面のまわりに側面をつけた、てん開図だよ。同じ立体でも、切る辺を変えるとちがうてん開図になるね。</div>':`<h3>側面の長方形の横の長さは？</h3>
+ <div class="row" style="align-items:center"><input type="text" id="len" inputmode="decimal" autocomplete="off" aria-label="横の長さ（cm）" value="${o.val||''}"><b>cm</b>${btn('chk','たしかめる')}</div>
+ ${o.msg?`<div class="say ${o.ok?'good':'bad'}">${o.msg}</div>`:''}
+ <div class="row" style="margin-top:8px">${btn('same','同じ長さを色で見る',o.same)}</div>`}
+ <h3>大きさを変える</h3>
+ ${o.n===3?`<div class="row">${btn('right:0','正三角形',!o.right)}${btn('right:1','直角三角形 3・4・5cm',o.right)}</div>`:''}
+ ${o.right?'':o.n?`<label class="sl">底面の1辺<input type="range" data-s="s" min="2" max="6" value="${o.s}"><output>${o.s}cm</output></label>`:`<label class="sl">底面の半径<input type="range" data-s="r" min="1" max="4" value="${o.r}"><output>${o.r}cm</output></label>`}
+ <label class="sl">高さ<input type="range" data-s="h" min="2" max="10" value="${o.h}"><output>${o.h}cm</output></label>
+ <h3>ちがうてん開図をつくる</h3>
+ ${o.n?`<div class="row">${btn('fl:0','側面を一列に',!o.fl)}${btn('fl:1','底面のまわりに',o.fl)}</div>`:''}
+ <label class="sl">上の底面の位置<input type="range" data-s="top" min="0" max="${m-1}" value="${o.top}"><output></output></label>
+ ${o.fl?'':`<label class="sl">下の底面の位置<input type="range" data-s="bot" min="0" max="${m-1}" value="${o.bot}"><output></output></label>`}
+ <h3>紙でつくる</h3><p>${o.right||o.n?'方眼の1めもりは1cm。':'円柱の側面は、まるめてテープでとめよう。'}印刷して切りとり、組み立ててみよう。</p>
+ <div class="row">${btn('print','てん開図を印刷')}</div><p class="ref" style="margin-top:12px">教科書 223〜224ページ</p>`}
+function uiQuiz(){const z=st.quiz;
+ if(!z){const b=store.get('best',null);return`<h2>てん開図チャレンジ</h2><p>全部で8問。答えたあとに、立体が動いてわけを見せてくれるよ。</p><p>頭の中で組み立ててから答えよう。</p><button class="btn go" data-a="start">はじめる</button>${b!==null?`<p style="margin-top:14px">これまでの最高：<b>${b}問正解</b></p>`:''}<p class="ref" style="margin-top:12px">教科書 225、270ページ</p>`}
+ if(z.i>=z.qs.length){const g=z.res.filter(Boolean).length,ms=[...new Set(z.qs.filter((q,i)=>!z.res[i]).map(q=>q.to))];
+  return`<h2>${g}問正解！</h2><div class="dots">${z.res.map(r=>`<i class="${r?'o':'x'}"></i>`).join('')}</div>${ms.length?`<p>まちがえた問題に合う練習：</p><div class="row">${ms.includes('look')?btn('tab:look','面・頂点・辺を調べる'):''}${ms.includes('open')?btn('tab:open','ひらいてたしかめる'):''}</div><br>`:'<div class="say good"><b>全問正解！</b> てん開図を見て、立体を思いうかべる力がついているね。</div>'}<button class="btn go" data-a="start">もう一度（問題が変わります）</button>`}
+ const q=z.qs[z.i],a=q.a!==undefined;
+ return`<div class="dots" aria-label="${z.i+1}問目">${z.qs.map((_,i)=>`<i class="${i<z.res.length?(z.res[i]?'o':'x'):i===z.i?'n':''}"></i>`).join('')}</div><p class="ref">${z.i+1}問目</p><p class="big"><b>${q.q}</b></p><div class="opts">${q.ch.map((c,i)=>`<button class="btn ${a?(i===q.r?'good':i===q.a?'bad':''):''}" data-a="q:${i}" ${c.n!==undefined?`data-th="${c.n}"`:''} ${a?'disabled':''}>${c.t}</button>`).join('')}</div>${a?`<div class="say ${q.a===q.r?'good':'bad'}"><b>${q.a===q.r?'正解！':'おしい！'}</b> ${q.why}</div>${q.t!==undefined&&q.sp?`<div class="row" style="margin-bottom:10px">${btn('replay','もう一度動かす')}</div>`:''}<button class="btn go" data-a="next">${z.i+1<z.qs.length?'次の問題':'結果を見る'}</button>`:''}`}
+
+/* ---------- 問題 ---------- */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),any=a=>a[rnd(0,a.length-1)],shuf=a=>{for(let i=a.length;i--;){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const names=()=>SHAPES.map(n=>({t:NAME[n],n}));
+const place=n=>n?rnd(0,n-1):any([10,20,36,50,62]);
+const rs=n=>spec(n,{s:[0,0,0,5,4,3,3][n],r:any([2,3]),h:rnd(4,7),top:place(n),bot:place(n)});
+const nums=(v,o)=>{const s=[v];for(const x of o)if(s.length<4&&!s.some(y=>Math.abs(y-x)<.005))s.push(x);for(let k=2;s.length<4;k++)if(!s.includes(v+k))s.push(v+k);return s.sort((a,b)=>a-b)};
+function makeQuiz(){
+ const qs=[];
+ for(const n of shuf([3,4,5,6,0]).slice(0,2))qs.push({k:'net',to:'open',sp:rs(n),t:1,q:'このてん開図を組み立てると、どの立体ができる？',ch:names(),r:SHAPES.indexOf(n),why:n?`底面が${KANJI[n]}で、側面の長方形が${n}つ。${NAME[n]}だね。`:'底面が2つの円で、側面が長方形1つ。円柱だね。'});
+ {const n=any([3,4,5,6]);qs.push({k:'net',to:'open',sp:rs(n),t:1,q:'組み立てると、すきまも重なりもない角柱になる？',ch:[{t:'なる'},{t:'ならない'}],r:0,why:'底面がはなれた場所についていても、上と下に1つずつあれば、ぴったりふさがるね。'})}
+ {const v=any(['same','few','circle']);let sp,why;
+  if(v==='same'){const n=any([4,5]);sp=spec(n,{s:n===4?4:3,h:6});sp.bases=[{j:0,e:1},{j:n===4?2:3,e:1}];why='底面が2つとも同じ側にあるので、重なってしまい、反対側があいたままになるよ。'}
+  if(v==='few'){const n=any([5,6]);const b=spec(n,{s:3,h:5});sp=spec(n,{s:3,h:5});sp.w=b.w.slice(1);sp.t=b.t.slice(1);sp.base={w:b.w,t:b.t};sp.bases=[{j:1,e:-1},{j:2,e:1}];why=`底面は${KANJI[n]}なのに、側面が${n-1}つしかないので、1面ぶんすきまがあくよ。`}
+  if(v==='circle'){sp=spec(0,{r:3,h:5});const b=spec(0,{r:2});sp.base={w:b.w,t:b.t};why='側面の横の長さが、底面の円周より長いね。円が小さくて、ふたがしまらないよ。'}
+  qs.push({k:'net',to:'open',sp,t:1,q:`組み立てると、すきまも重なりもない${v==='circle'?'円柱':'角柱'}になる？`,ch:[{t:'なる'},{t:'ならない'}],r:1,why})}
+ {const r=rnd(1,4),h=rnd(3,8),o={n:0,r,h},v=r*2*3.14,s=nums(v,[r*2,r*3.14,h*3.14,r*2+h]);qs.push({k:'net',to:'open',sp:spec(0,{r,h}),o,t:1,dim:'□cm',ab:1,q:'円柱のてん開図だよ。辺ABの長さは何cm？（円周率は3.14）',ch:s.map(x=>({t:num(x)+'cm'})),r:s.indexOf(v),why:`ABは底面の円周と等しい。${r*2}×3.14＝${num(v)}（cm）だね。`})}
+ if(Math.random()<.5){const n=any([3,5,6]),a=rnd(2,4),h=rnd(4,7),v=n*a,s=nums(v,[a*h,a*2,v+a,v-a]);qs.push({k:'net',to:'open',sp:spec(n,{s:a,h}),o:{n,s:a,h},t:1,dim:'□cm',ab:1,q:`底面が1辺${a}cmの正${KANJI[n]}の${NAME[n]}。辺ABの長さは何cm？`,ch:s.map(x=>({t:num(x)+'cm'})),r:s.indexOf(v),why:`ABは底面のまわりの長さと等しい。${a}×${n}＝${v}（cm）だね。`})}
+ else{const r=rnd(1,4),h=rnd(3,7),d=r*2,w=d*3.14,s=nums(d,[r,d*2,num(w-d)*1,d+3]);qs.push({k:'net',to:'open',sp:spec(0,{r,h}),o:{n:0,r,h},t:1,q:`側面の横の長さが${num(w)}cmの円柱。底面の直径は何cm？（円周率は3.14）`,ch:s.map(x=>({t:num(x)+'cm'})),r:s.indexOf(d),why:`直径×3.14＝${num(w)}だから、${num(w)}÷3.14＝${d}（cm）だね。`})}
+ {const n=any([3,3,5,6]);qs.push({k:'pose',to:'look',lie:true,sp:spec(n,{s:[0,0,0,4.5,4,3,2.6][n],h:rnd(6,8)}),q:'この立体の名前は？　回して調べてもいいよ。',ch:names(),r:SHAPES.indexOf(n),why:`たおれていても、平行で合同な2つの面が底面。底面が${KANJI[n]}だから${NAME[n]}だね。`})}
+ {const n=any([3,4,5,6,0]),hint=n?any([`頂点が${n*2}こ`,`辺が${n*3}本`,`側面が${n}つ`]):'曲面が1つ';qs.push({k:'box',to:'look',u:0,sp:spec(n,{s:[0,0,0,4,3.6,2.8,2.4][n],r:1.9,h:5.4}),q:`箱の中に、角柱か円柱が1つ入っているよ。ヒントは「${hint}ある」。中身はどれ？`,ch:names(),r:SHAPES.indexOf(n),why:n?`${NAME[n]}は、側面が${n}つ、頂点が${n}×2＝${n*2}こ、辺が${n}×3＝${n*3}本だね。`:'曲面があるのは円柱だけだね。'})}
+ return{i:0,res:[],qs}}
+function fold(q){q.t=1;tween(q,'t',0,3600);cam.gp=.5;cam.gy=.45}
+
+/* ---------- 操作 ---------- */
+function home(){[cam.gy,cam.gp]=HOME[tab];if(tab==='quiz'){const q=st.quiz&&st.quiz.qs[st.quiz.i];if(!q)cam.gp=.3;else if(q.k==='pose'){cam.gy=.75;cam.gp=.4}else if(q.k==='box')cam.gp=.45;else{cam.gy=0;cam.gp=1.05}}if(tab==='open'&&st.open.t>.9){cam.gy=0;cam.gp=1.05}if(tab==='find'&&st.find.sel!==null)cam.gp=.36;cam.zoom=1;dirty=true}
+function setTab(t){tws.length=0;tab=t;if(t==='find'){Object.assign(st.find,{sel:null,x:0,done:false,msg:null,bad:[]})}if(t==='look'){Object.assign(st.look,{lie:Math.round(st.look.lie),slide:0,slideOn:false})}if(t==='quiz')st.quiz=null;
+ tip({find:'タップで選ぶ。ドラッグで見る向きを変える。',look:'ドラッグで回す。2本指かホイールで大きさを変える。',open:'スライダーで、ゆっくりひらいてみよう。',quiz:''}[t]);home();cam.yaw=cam.gy;cam.pit=cam.gp;cam.snap=true;redo();ui()}
+const NEED={base:()=>2,side:n=>n||1,vert:n=>n*2,edge:n=>n*3},UNIT={base:'つ',side:'つ',vert:'こ',edge:'本'},JP={base:'底面',side:'側面',vert:'頂点',edge:'辺'};
+const resetOpen=()=>Object.assign(st.open,{ok:false,msg:null,val:''});
+function act(a){const[c,v]=a.split(':'),L=st.look,O=st.open,F=st.find;
+ if(c==='tab')return setTab(v);
+ if(c==='obj'){if(F.sel===+v)return;stop(F,'x');Object.assign(F,{sel:+v,x:0,done:false,msg:null,bad:[]});tip('ドラッグで、うらや上からも見てみよう。');home();redo();return ui()}
+ if(c==='back'){stop(F,'x');Object.assign(F,{sel:null,x:0,done:false});tip('タップで選ぶ。ドラッグで見る向きを変える。');home();redo();return ui()}
+ if(c==='dexReset'){F.got={};store.set('dex',{});redo();return ui()}
+ if(c==='ans'){const o=OBJ[F.sel];if(+v===o.n){F.done=true;F.msg=`<b>${NAME[o.n]}！</b> ${o.why}`;F.got[o.id]=1;store.set('dex',F.got);tween(F,'x',1,900)}else{F.bad.push(+v);F.msg=+v===0?'曲がった面はあるかな。横の面をよく見てみよう。':o.n===0?'横の面は平らかな。上から見た形にも目をつけよう。':'平行で合同な2つの面をさがして、その形を見てみよう。'}return ui(1)}
+ if(c==='toOpen'){const o=OBJ[F.sel];resetOpen();Object.assign(O,{n:o.n,right:false,t:0,fl:false,s:clamp(Math.round(o.s||(o.n===5?3:4)),2,6),r:clamp(Math.round(o.r||3),1,4),h:clamp(Math.round(o.h),2,10)});O.top=O.bot=o.n?Math.floor((o.n-1)/2):36;return setTab('open')}
+ if(c==='shape'){const n=v==='r'?3:+v;if(tab==='look'){Object.assign(L,{n,marks:[],msg:null,good:'',slide:0,slideOn:false,act:null});stop(L,'slide');if(!n&&(L.cnt==='vert'||L.cnt==='edge'))L.cnt=null;if(L.cnt)L.msg=`${JP[L.cnt]}をタップしていこう。`}else{resetOpen();stop(O,'t');Object.assign(O,{n,right:false,fl:n?O.fl:false});O.top=O.bot=n?Math.floor((n-1)/2):36;if(n>4&&O.s>4)O.s=4}redo();return ui(1)}
+ if(c==='cnt'){if(L.cnt===v){L.cnt=null;L.msg=null}else{stop(L,'slide');Object.assign(L,{cnt:v,marks:[],slide:0,slideOn:false,act:null,good:'',msg:`${JP[v]}をタップしていこう。かくれているところは、回してさがしてね。`})}redo();return ui(1)}
+ if(c==='lie'){const to=L.lie>.5?0:1;tween(L,'lie',to,900,()=>ui(1));L.act=to?'横にたおしても、<b>底面は赤い2つの面のまま</b>。下にある面が、いつも底面とはかぎらないね。':null;return}
+ if(c==='slide'){L.slideOn=!L.slideOn;L.cnt=null;L.msg=null;L.act=L.slideOn?'上の底面を平行に動かすと、下の底面にぴったり重なる。2つの底面は<b>平行で合同</b>だね。':null;tween(L,'slide',L.slideOn?1:0,1500);return ui(1)}
+ if(c==='tall'){L.tall=!L.tall;L.act=L.tall?(L.n?'2つの底面に垂直な辺の長さが、角柱の<b>高さ</b>。たおしても高さは変わらないよ。':'2つの円の中心を結ぶ直線は、底面に垂直。その長さが円柱の<b>高さ</b>だよ。'):null;redo();return ui(1)}
+ if(c==='clear'){L.clear=!L.clear;redo();return ui(1)}
+ if(c==='tblReset'){L.tbl={};store.set('tbl',{});return ui(1)}
+ if(c==='play'){const to=O.t>.5?0:1;$('[data-a=play]').textContent=to?'組み立てる':'切りひらく';tween(O,'t',to,3600,()=>ui(1));if(to){cam.gy=0;cam.gp=1.05}else{cam.gy=.32;cam.gp=.5}cam.zoom=1;return}
+ if(c==='same'){O.same=!O.same;if(O.same&&O.t<.5)act('play');redo();return ui(1)}
+ if(c==='right'){resetOpen();O.right=v==='1';redo();return ui(1)}
+ if(c==='fl'){O.fl=v==='1';if(O.fl)O.same=false;redo();return ui(1)}
+ if(c==='chk'){const x=parseFloat(($('#len').value||'').replace(/[０-９．]/g,s=>String.fromCharCode(s.charCodeAt(0)-65248)).replace(/cm.*/i,'')),p=perim(O);O.val=$('#len').value.replace(/[^\d０-９.．]/g,'');if(isNaN(x)){O.msg='数を入れてね。';O.ok=false}else if(Math.abs(x-p)<.011){O.ok=true;O.same=true;O.msg=`<b>そのとおり！</b> 横の長さは、底面の${O.n?'まわりの長さ':'円周'}と等しい。<br>${O.n===0?`${O.r*2}×3.14＝${num(p)}`:O.right?'4＋3＋5＝12':`${O.s}×${O.n}＝${p}`}（cm）`;if(O.t<.5)act('play')}else{O.ok=false;O.msg=O.n===0?(Math.abs(x-O.r*3.14)<.011?'半径に3.14をかけたかな。円周＝直径×3.14だよ。':'側面をまるめると、横の辺は底面のどこにくっつくかな。「同じ長さを色で見る」も使ってみよう。'):'側面の横の辺は、組み立てると底面のどこにくっつくかな。「同じ長さを色で見る」も使ってみよう。'}redo();return ui(1)}
+ if(c==='print')return printNet();
+ if(c==='start'){tws.length=0;st.quiz=makeQuiz();shuf(st.quiz.qs);home();redo();return ui()}
+ if(c==='q'){const z=st.quiz,q=z.qs[z.i];if(q.a!==undefined)return;q.a=+v;z.res.push(q.a===q.r);if(q.k==='net')fold(q);if(q.k==='box'){tween(q,'u',1,2400)}redo();ui(1);const g=panel.querySelector('.go');g&&g.scrollIntoView({block:'nearest'});return}
+ if(c==='replay')return fold(st.quiz.qs[st.quiz.i]);
+ if(c==='next'){tws.length=0;const z=st.quiz;z.i++;if(z.i>=z.qs.length){const g=z.res.filter(Boolean).length;store.set('best',Math.max(g,store.get('best',0)))}home();redo();return ui()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a);const t=e.target.closest('[data-tab]');if(t)setTab(t.dataset.tab)});
+panel.addEventListener('input',e=>{const t=e.target,O=st.open;if(t.id==='fold'){stop(O,'t');const was=O.t>.5;O.t=t.value/1000;if(was!==O.t>.5){$('[data-a=play]').textContent=O.t>.5?'組み立てる':'切りひらく'}cam.gp=mix(.5,1.05,O.t);cam.gy=mix(.32,0,O.t);redo()}
+ if(t.dataset.s){O[t.dataset.s]=+t.value;const o=t.nextElementSibling;if('srh'.includes(t.dataset.s)){o.textContent=t.value+'cm';if(t.dataset.s!=='h'&&(O.ok||O.msg)){resetOpen();ui(1);const n=panel.querySelector(`[data-s=${t.dataset.s}]`);n&&n.focus({preventScroll:true})}}redo()}
+ if(t.id==='len')O.val=t.value});
+panel.addEventListener('keydown',e=>{if(e.target.id==='len'&&e.key==='Enter')act('chk')});
+$('#vTop').onclick=()=>{cam.gp=1.565;cam.gy=0;cam.zoom=1;dirty=true};$('#vHome').onclick=home;
+if(!document.documentElement.requestFullscreen)$('#full').hidden=true;$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+document.addEventListener('fullscreenchange',()=>$('#full').textContent=document.fullscreenElement?'もどす':'全画面');
+
+/* 3D画面のドラッグ・ピンチ・タップ */
+const ptr=new Map();let moved=0,pinch=0;
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch{}ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1)moved=0;else moved=99;pinch=0});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+ if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.zoom=clamp(cam.zoom*pinch/d,.45,2);pinch=d}else if(moved>6){const lim=tab==='find'&&st.find.sel===null;cam.gy-=dx*.008;if(lim)cam.gy=clamp(cam.gy,-.7,.7);cam.gp=clamp(cam.gp+dy*.007,.06,1.565)}dirty=true});
+const upF=e=>{if(!ptr.delete(e.pointerId))return;pinch=0;if(e.type==='pointerup'&&moved<=8&&!ptr.size){const r=cv.getBoundingClientRect();tap(e.clientX-r.left,e.clientY-r.top)}};
+cv.addEventListener('pointerup',upF);cv.addEventListener('pointercancel',upF);
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=clamp(cam.zoom*Math.exp(e.deltaY*.001),.45,2);dirty=true},{passive:false});
+cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];if(!k)return;e.preventDefault();cam.gy+=k[0];cam.gp=clamp(cam.gp+k[1],.06,1.565);dirty=true});
+const inPoly=(x,y,q)=>{let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if(a[1]>y!==b[1]>y&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
+function tap(x,y){
+ if(!V)return;
+ if(tab==='find'){let best=null,bd=1e9;OBJ.forEach((o,i)=>{const c=proj(add(o.pos,[0,o.ht/2,0])),e=proj(add(o.pos,[3.3,0,0])),r=Math.max(26,Math.abs(e[0]-proj(o.pos)[0])),d=Math.hypot(c[0]-x,c[1]-y);if(d<r*1.15&&d<bd){bd=d;best=i}});if(best!==null)act('obj:'+best);return}
+ if(tab!=='look'||!geo)return;const L=st.look;if(!L.cnt)return;
+ const E=elems(),eye=V.eye;let id=null,kind=L.cnt;
+ if(kind==='vert'){let b=34;const c=E.vert.map(q=>{const p=proj(q.c);return{q,d:Math.hypot(p[0]-x,p[1]-y),w:p[2]}}).filter(q=>q.d<b).sort((a,b)=>a.d-b.d+(a.w-b.w)*2);if(c[0])id=c[0].q.id}
+ else if(kind==='edge'){const c=E.edge.map(q=>{const a=proj(q.a),b=proj(q.b),l=(b[0]-a[0])**2+(b[1]-a[1])**2||1,t=clamp(((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/l,0,1);return{q,d:Math.hypot(a[0]+(b[0]-a[0])*t-x,a[1]+(b[1]-a[1])*t-y),w:mix(a[2],b[2],t)}}).filter(q=>q.d<24).sort((a,b)=>a.d-b.d+(a.w-b.w)*1.5);if(c[0])id=c[0].q.id}
+ else{const c=geo.faces.filter(f=>dot(f.n,sub(eye,f.p[0]))>0&&inPoly(x,y,f.p.map(proj)));if(c[0]){const f=c[0];if(f.k!==kind){L.good='bad';L.msg=f.k==='base'?'それは<b>底面</b>だよ。側面は、2つの底面をつなぐ横の面。':'それは<b>側面</b>だよ。底面は、平行で合同な2つの面。';return ui(1)}id=(f.k==='base'?'b':'s')+(f.k==='side'&&!L.n?0:f.i)}}
+ if(!id)return;const i=L.marks.indexOf(id);if(i>=0)L.marks.splice(i,1);else L.marks.push(id);
+ const n=NEED[kind](L.n);L.good='';if(L.marks.length===n){L.good='good';L.msg=`<b>${JP[kind]}は、全部で${n}${UNIT[kind]}！</b>${kind==='base'?` 形は${L.n===0?'円':KANJI[L.n]}だね。`:kind==='side'?(L.n?' どれも長方形か正方形だね。':' 1つの曲面だね。'):''}`;if(L.n){L.tbl[kind+L.n]=n;store.set('tbl',L.tbl)}}else L.msg=`${L.marks.length}${UNIT[kind]}見つけたよ。まだあるかな。${kind==='base'||kind==='side'?'うら側も見てみよう。':''}`;
+ redo();ui(1)}
+
+/* 実寸印刷 */
+function printNet(){const o=st.open,g=atT(openSpec(),1,o.fl);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of g.pts){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[2]);d=Math.max(d,p[2])}
+ const w=b-a,h=d-c,land=Math.min(27.5/w,17.5/h)>Math.min(19/w,26/h),pw=land?27.5:19,ph=land?17.5:26,k=Math.min(1,pw/w,ph/h);
+ const x0=Math.floor(a),x1=Math.ceil(b),z0=Math.floor(c),z1=Math.ceil(d);let s='';for(let x=x0;x<=x1;x++)s+=`<path d="M${x} ${z0}V${z1}"/>`;for(let z=z0;z<=z1;z++)s+=`<path d="M${x0} ${z}H${x1}"/>`;
+ const kk=Math.min(k,28/(x1-x0),28/(z1-z0)),seen=new Set();let q='';for(const e of g.edges){const f=!g.flower&&(e.k==='crease'||e.hinge||e.k==='rim'&&o.n&&g.sp.bases.some(b=>b.j===e.i&&b.e===e.e))||g.flower&&(e.hinge||e.k==='rim'&&e.i===g.sp.bases[0].j);const key=[e.a,e.b].map(p=>p[0].toFixed(2)+','+p[2].toFixed(2)).sort().join();if(seen.has(key))continue;seen.add(key);q+=`<path d="M${e.a[0].toFixed(3)} ${e.a[2].toFixed(3)}L${e.b[0].toFixed(3)} ${e.b[2].toFixed(3)}"${f?' stroke-dasharray=".25 .15"':''}/>`}
+ $('#sheet').innerHTML=`<style>@page{size:A4 ${land?'landscape':'portrait'};margin:10mm}</style><p>${o.right?'三角柱（底面は直角三角形）':NAME[o.n]}のてん開図　実線を切り、点線を折ろう。${kk<.999?`（A4に入るように約${Math.round(kk*100)}%に縮小）`:'（1めもり1cm・倍率100%で印刷）'}</p><svg xmlns="http://www.w3.org/2000/svg" width="${((x1-x0+.1)*kk).toFixed(3)}cm" height="${((z1-z0+.1)*kk).toFixed(3)}cm" viewBox="${x0-.05} ${z0-.05} ${x1-x0+.1} ${z1-z0+.1}"><g stroke="#9fcdea" stroke-width=".02" fill="none">${s}</g><g stroke="#111" stroke-width=".05" stroke-linecap="round" fill="none">${q}</g></svg>`;window.print()}
+
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();tip('3Dの表示が止まりました。ページを読みこみ直してください。')});
+size();thumbs();size();ro.observe($('#stage'));setTab('find');requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
