@@ -348,7 +348,7 @@ const HOME={find:[0,.72],look:[.5,.36],open:[.32,.62],quiz:[.32,.7]};
 const st={
  find:{sel:null,x:0,got:store.get('dex',{}),msg:null},
  look:{n:3,lie:0,clear:true,cnt:null,marks:[],slide:0,tall:false,tbl:store.get('tbl',{})},
- open:{n:3,s:6,r:3,h:7,right:false,t:0,top:1,bot:1,fl:false,same:false,ok:false,msg:null},
+ open:{n:3,s:6,r:3,h:7,right:false,t:0,top:1,bot:1,fl:false,same:false,ok:false,msg:null,hint:0},
  quiz:null
 };
 const fm=new Mesh(),em=new Mesh(),xm=new Mesh(),bm=new Mesh(),bl=new Mesh();
@@ -486,6 +486,11 @@ function uiLook(){const s=st.look,t=s.tbl,cy=!s.n;const L={base:'底面',side:'�
  <h3>調べた数</h3><table><tr><th></th>${[3,4,5,6].map(n=>`<th>${NAME[n]}</th>`).join('')}</tr><tr><th>底面の形</th>${[3,4,5,6].map(n=>`<td class="${t['base'+n]?'f':''}" style="font-size:14px">${t['base'+n]?KANJI[n]:'?'}</td>`).join('')}</tr>${['side','vert','edge'].map(k=>`<tr><th>${L[k]}の数</th>${[3,4,5,6].map(n=>cell(k,n)).join('')}</tr>`).join('')}</table>
  ${full?`<div class="say good"><b>きまりは見つかったかな？</b><br>□角柱なら、側面は □、頂点は □×2、辺は □×3。八角柱の辺は何本になるかな。</div>`:'<p class="ref" style="margin-top:8px">4つの角柱を調べると、きまりが見えてくるよ。</p>'}
  <div class="row">${btn('tblReset','表を消す')}</div><p class="ref" style="margin-top:12px">教科書 219〜222ページ</p>`}
+/* 横の長さのヒント（答えは出さない） */
+const hints=o=>{const c=o.n===0;return[
+ `<b>同じ色</b>の線をさがそう。「組み立てる」をおすと、側面の横の辺は、底面のどこにくっつくかな。`,
+ `側面は、底面のまわりをちょうど1周しているね。だから横の長さは、<b>底面の${c?'円周':'まわりの長さ'}</b>と等しいよ。`,
+ c?`円周＝直径×3.14。直径は半径の2倍だから ${o.r}×2＝${o.r*2}（cm）。<br><b>${o.r*2}×3.14＝□</b>`:o.right?`底面の3つの辺を全部たそう。<br><b>4＋3＋5＝□</b>`:`1辺${o.s}cmの辺が${o.n}つあるね。<br><b>${o.s}×${o.n}＝□</b>`]};
 function uiOpen(){const o=st.open,m=o.n||N0;
  return`<h2>${o.right?'直角三角形の三角柱':NAME[o.n]}をひらこう</h2>
  <input type="range" id="fold" min="0" max="1000" value="${o.t*1000}" aria-label="ひらきぐあい"><div class="ends"><span>組み立てた形</span><span>てん開図</span></div>
@@ -493,7 +498,7 @@ function uiOpen(){const o=st.open,m=o.n||N0;
  ${o.fl?'<div class="say">底面のまわりに側面をつけた、てん開図だよ。同じ立体でも、切る辺を変えるとちがうてん開図になるね。</div>':`<h3>側面の長方形の横の長さは？</h3>
  <div class="row" style="align-items:center"><input type="text" id="len" inputmode="decimal" autocomplete="off" aria-label="横の長さ（cm）" value="${o.val||''}"><b>cm</b>${btn('chk','たしかめる')}</div>
  ${o.msg?`<div class="say ${o.ok?'good':'bad'}">${o.msg}</div>`:''}
- <div class="row" style="margin-top:8px">${btn('same','同じ長さを色で見る',o.same)}</div>`}
+ <div class="row" style="margin-top:8px">${btn('same','同じ長さを色で見る',o.same)}</div>${o.hint&&!o.ok?hints(o).slice(0,o.hint).map((h,i)=>`<div class="say"><b>ヒント${i+1}</b><br>${h}</div>`).join(''):''}${o.ok||o.hint>2?'':`<div class="row" id="hintRow" style="margin-top:8px">${btn('hint',o.hint?'次のヒント':'ヒントを見る')}</div>`}`}
  <h3>大きさを変える</h3>
  ${o.n===3?`<div class="row">${btn('right:0','正三角形',!o.right)}${btn('right:1','直角三角形 3・4・5cm',o.right)}</div>`:''}
  ${o.right?'':o.n?`<label class="sl">底面の1辺<input type="range" data-s="s" min="2" max="6" value="${o.s}"><output>${o.s}cm</output></label>`:`<label class="sl">底面の半径<input type="range" data-s="r" min="1" max="4" value="${o.r}"><output>${o.r}cm</output></label>`}
@@ -539,7 +544,7 @@ function home(){[cam.gy,cam.gp]=HOME[tab];if(tab==='quiz'){const q=st.quiz&&st.q
 function setTab(t){tws.length=0;tab=t;if(t==='find'){Object.assign(st.find,{sel:null,x:0,done:false,msg:null,bad:[]})}if(t==='look'){Object.assign(st.look,{lie:Math.round(st.look.lie),slide:0,slideOn:false})}if(t==='quiz')st.quiz=null;
  tip({find:'タップで選ぶ。ドラッグで見る向きを変える。',look:'ドラッグで回す。2本指かホイールで大きさを変える。',open:'スライダーで、ゆっくりひらいてみよう。',quiz:''}[t]);home();cam.yaw=cam.gy;cam.pit=cam.gp;cam.snap=true;redo();ui()}
 const NEED={base:()=>2,side:n=>n||1,vert:n=>n*2,edge:n=>n*3},UNIT={base:'つ',side:'つ',vert:'こ',edge:'本'},JP={base:'底面',side:'側面',vert:'頂点',edge:'辺'};
-const resetOpen=()=>Object.assign(st.open,{ok:false,msg:null,val:''});
+const resetOpen=()=>Object.assign(st.open,{ok:false,msg:null,val:'',hint:0});
 function act(a){const[c,v]=a.split(':'),L=st.look,O=st.open,F=st.find;
  if(c==='tab')return setTab(v);
  if(c==='obj'){if(F.sel===+v)return;stop(F,'x');Object.assign(F,{sel:+v,x:0,done:false,msg:null,bad:[]});tip('ドラッグで、うらや上からも見てみよう。');home();redo();return ui()}
@@ -556,6 +561,7 @@ function act(a){const[c,v]=a.split(':'),L=st.look,O=st.open,F=st.find;
  if(c==='tblReset'){L.tbl={};store.set('tbl',{});return ui(1)}
  if(c==='play'){const to=O.t>.5?0:1;$('[data-a=play]').textContent=to?'組み立てる':'切りひらく';tween(O,'t',to,3600,()=>ui(1));if(to){cam.gy=0;cam.gp=1.05}else{cam.gy=.32;cam.gp=.5}cam.zoom=1;return}
  if(c==='same'){O.same=!O.same;if(O.same&&O.t<.5)act('play');redo();return ui(1)}
+ if(c==='hint'){O.hint=Math.min(3,O.hint+1);if(O.hint===1){O.same=true;if(O.t<.5)act('play')}redo();ui(1);const e=$('#hintRow')||[...panel.querySelectorAll('.say')].pop();return e&&e.scrollIntoView({block:'nearest'})}
  if(c==='right'){resetOpen();O.right=v==='1';redo();return ui(1)}
  if(c==='fl'){O.fl=v==='1';if(O.fl)O.same=false;redo();return ui(1)}
  if(c==='chk'){const x=parseFloat(($('#len').value||'').replace(/[０-９．]/g,s=>String.fromCharCode(s.charCodeAt(0)-65248)).replace(/cm.*/i,'')),p=perim(O);O.val=$('#len').value.replace(/[^\d０-９.．]/g,'');if(isNaN(x)){O.msg='数を入れてね。';O.ok=false}else if(Math.abs(x-p)<.011){O.ok=true;O.same=true;O.msg=`<b>そのとおり！</b> 横の長さは、底面の${O.n?'まわりの長さ':'円周'}と等しい。<br>${O.n===0?`${O.r*2}×3.14＝${num(p)}`:O.right?'4＋3＋5＝12':`${O.s}×${O.n}＝${p}`}（cm）`;if(O.t<.5)act('play')}else{O.ok=false;O.msg=O.n===0?(Math.abs(x-O.r*3.14)<.011?'半径に3.14をかけたかな。円周＝直径×3.14だよ。':'側面をまるめると、横の辺は底面のどこにくっつくかな。「同じ長さを色で見る」も使ってみよう。'):'側面の横の辺は、組み立てると底面のどこにくっつくかな。「同じ長さを色で見る」も使ってみよう。'}redo();return ui(1)}
@@ -567,7 +573,7 @@ function act(a){const[c,v]=a.split(':'),L=st.look,O=st.open,F=st.find;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a);const t=e.target.closest('[data-tab]');if(t)setTab(t.dataset.tab)});
 panel.addEventListener('input',e=>{const t=e.target,O=st.open;if(t.id==='fold'){stop(O,'t');const was=O.t>.5;O.t=t.value/1000;if(was!==O.t>.5){$('[data-a=play]').textContent=O.t>.5?'組み立てる':'切りひらく'}cam.gp=mix(.5,1.05,O.t);cam.gy=mix(.32,0,O.t);redo()}
- if(t.dataset.s){O[t.dataset.s]=+t.value;const o=t.nextElementSibling;if('srh'.includes(t.dataset.s)){o.textContent=t.value+'cm';if(t.dataset.s!=='h'&&(O.ok||O.msg)){resetOpen();ui(1);const n=panel.querySelector(`[data-s=${t.dataset.s}]`);n&&n.focus({preventScroll:true})}}redo()}
+ if(t.dataset.s){O[t.dataset.s]=+t.value;const o=t.nextElementSibling;if('srh'.includes(t.dataset.s)){o.textContent=t.value+'cm';if(t.dataset.s!=='h'&&(O.ok||O.msg||O.hint)){resetOpen();ui(1);const n=panel.querySelector(`[data-s=${t.dataset.s}]`);n&&n.focus({preventScroll:true})}}redo()}
  if(t.id==='len')O.val=t.value});
 panel.addEventListener('keydown',e=>{if(e.target.id==='len'&&e.key==='Enter')act('chk')});
 $('#vTop').onclick=()=>{cam.gp=1.565;cam.gy=0;cam.zoom=1;dirty=true};$('#vHome').onclick=home;
